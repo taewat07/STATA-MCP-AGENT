@@ -1,0 +1,22 @@
+.DS_Store
+.coverage
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.venv/
+__pycache__/
+*.egg-info/
+*.py[cod]
+build/
+dist/
+htmlcov/
+uv.lock.tmp
+
+# Stata and research artifacts must never enter source control accidentally.
+*.dta
+*.gph
+*.log
+*.smcl
+*.stswp
+stata.lic
+

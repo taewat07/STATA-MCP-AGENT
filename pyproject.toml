@@ -1,0 +1,69 @@
+[project]
+name = "stata-mcp-repro"
+version = "0.1.0"
+description = "Reproducible, project-local Stata execution for humans and AI agents"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+keywords = [
+    "stata",
+    "mcp",
+    "model-context-protocol",
+    "reproducible-research",
+    "biostatistics",
+    "econometrics",
+]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+]
+dependencies = [
+    "filelock>=3.16,<4",
+    "mcp[cli]>=1.27.1,<2",
+    "openpyxl>=3.1.5,<4",
+    "pandas>=2.2,<4",
+    "pexpect>=4.9,<5",
+    "platformdirs>=4.3,<5",
+    "psutil>=6,<8",
+    "pydantic>=2.10,<3",
+    "pyreadstat>=1.2,<2",
+    "requests>=2.32,<3",
+    "tomlkit>=0.13,<1",
+]
+
+[[project.authors]]
+name = "STATA-MCP Repro Contributors"
+
+[project.scripts]
+stata-mcp = "stata_mcp.cli:main"
+stata-mcp-central = "stata_mcp.central_launcher:main"
+
+[project.urls]
+Documentation = "https://github.com/t-hansrivijit/stata-mcp-repro#readme"
+Issues = "https://github.com/t-hansrivijit/stata-mcp-repro/issues"
+Source = "https://github.com/t-hansrivijit/stata-mcp-repro"
+
+[build-system]
+requires = ["uv-build>=0.9,<1"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = "src"
+module-name = "stata_mcp"
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.130,<7",
+    "mypy>=1.15,<2",
+    "pytest>=9,<10",
+    "pytest-asyncio>=1.2,<2",
+    "pytest-cov>=7,<8",
+    "ruff>=0.12,<1",
+]
