@@ -20,12 +20,12 @@ from typing import Any, Literal, Optional, Union
 
 import tomli_w
 
-from ._data_info_metrics import (
+from .._data_info_metrics import (
     DEFAULT_DATA_INFO_METRICS,
     normalize_data_info_metrics,
 )
-from .core.types import StataCLINotFoundError
-from .stata import StataFinder
+from ..core.types import StataCLINotFoundError
+from ..stata import StataFinder
 
 logger = logging.getLogger(__name__)
 

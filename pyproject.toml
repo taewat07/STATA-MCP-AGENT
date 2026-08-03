@@ -36,6 +36,7 @@ dependencies = [
     "pyreadstat>=1.2,<2",
     "requests>=2.32,<3",
     "tomlkit>=0.13,<1",
+    "tomli-w>=1.2,<2",
 ]
 
 [[project.authors]]
@@ -69,7 +70,7 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-addopts = "--strict-config --strict-markers --cov=stata_mcp --cov-report=term-missing"
+addopts = "--strict-config --strict-markers"
 testpaths = ["tests"]
 markers = [
     "contract: public CLI and MCP contract tests",
@@ -96,7 +97,7 @@ omit = [
     "src/stata_mcp/_diagnostic_logging.py",
     "src/stata_mcp/central.py",
     "src/stata_mcp/central_launcher.py",
-    "src/stata_mcp/config.py",
+    "src/stata_mcp/config/legacy.py",
     "src/stata_mcp/mcp_servers.py",
 ]
 
@@ -111,6 +112,7 @@ exclude_also = [
 [tool.ruff]
 target-version = "py311"
 line-length = 100
+extend-exclude = ["src/stata_mcp/config/legacy.py"]
 include = [
     "pyproject.toml",
     "tests/**/*.py",
@@ -139,4 +141,5 @@ ignore_missing_imports = true
 exclude = [
     '^src/stata_mcp/(api|cli|core|data_info|evaluate|guard|monitor|stata|utils)/',
     '^src/stata_mcp/(_data_info_metrics|_diagnostic_logging|central|central_launcher|config|mcp_servers)\.py$',
+    '^src/stata_mcp/config/legacy\.py$',
 ]
