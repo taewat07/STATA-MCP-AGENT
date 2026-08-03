@@ -125,7 +125,9 @@ class PlanStore:
         try:
             record = PlanRecord.model_validate_json(path.read_text(encoding="utf-8"))
             if record.project_id != self.project_id:
-                raise ToolFailure("PLAN_PROJECT_MISMATCH", "Analysis plan belongs to another project.")
+                raise ToolFailure(
+                    "PLAN_PROJECT_MISMATCH", "Analysis plan belongs to another project."
+                )
             return record
         except FileNotFoundError as error:
             raise ToolFailure(

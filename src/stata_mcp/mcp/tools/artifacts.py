@@ -12,6 +12,7 @@ from stata_mcp.execution.base import CancellationToken, ExecutionRequest
 from stata_mcp.execution.batch import BatchBackend
 from stata_mcp.runs.artifacts import run_artifact_paths
 from stata_mcp.runs.store import RunStore
+from stata_mcp.security.paths import PathCapability, PathPolicyError, authorize_path
 
 from ..schemas import ToolEnvelope, ToolFailure, success
 from ._runtime import MCPRuntime
@@ -62,11 +63,21 @@ def artifact_read(
     record = RunStore(artifact_root).get(UUID(run_id))
     if record is None:
         raise ToolFailure("RUN_NOT_FOUND", "The requested run does not exist.")
-    run_directory = run_artifact_paths(artifact_root, record).run_directory.resolve(strict=True)
-    if Path(relative_path).is_absolute():
-        raise ToolFailure("PATH_OUTSIDE_RUN", "Artifact path must be relative to its run.")
-    candidate = (run_directory / relative_path).resolve(strict=True)
-    if not candidate.is_relative_to(run_directory) or not candidate.is_file():
+    run_directory = run_artifact_paths(artifact_root, record).run_directory
+    try:
+        candidate = authorize_path(
+            relative_path,
+            capability=PathCapability.RUN_READ,
+            project_root=record.working_directory,
+            artifact_root=artifact_root,
+            run_root=run_directory,
+            must_exist=True,
+        )
+    except PathPolicyError as error:
+        raise ToolFailure(
+            "PATH_OUTSIDE_RUN", "Artifact path must name a file inside its run."
+        ) from error
+    if not candidate.is_file():
         raise ToolFailure("PATH_OUTSIDE_RUN", "Artifact path must name a file inside its run.")
     return success(_read_path(candidate, max_bytes=max_bytes))
 
@@ -77,14 +88,19 @@ def read_project_artifact(
     max_bytes: int = MAX_ARTIFACT_BYTES,
     project_path: str | None = None,
 ) -> ToolEnvelope:
-    _, artifact_root, _ = _context(runtime, project_path)
-    raw = Path(file_path)
-    candidate = raw if raw.is_absolute() else artifact_root / raw
+    root, artifact_root, _ = _context(runtime, project_path)
     try:
-        resolved = candidate.resolve(strict=True)
-    except FileNotFoundError as error:
-        raise ToolFailure("ARTIFACT_NOT_FOUND", "The requested artifact does not exist.") from error
-    if not resolved.is_relative_to(artifact_root) or not resolved.is_file():
+        resolved = authorize_path(
+            file_path,
+            capability=PathCapability.ARTIFACT_READ,
+            project_root=root,
+            artifact_root=artifact_root,
+            must_exist=True,
+        )
+    except PathPolicyError as error:
+        code = "ARTIFACT_NOT_FOUND" if error.code == "PATH_NOT_FOUND" else "PATH_OUTSIDE_ARTIFACTS"
+        raise ToolFailure(code, "Artifact must be an existing file inside this project.") from error
+    if not resolved.is_file():
         raise ToolFailure(
             "PATH_OUTSIDE_ARTIFACTS",
             "Artifact reads are restricted to the selected project artifact root.",

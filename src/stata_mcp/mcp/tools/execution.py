@@ -20,6 +20,7 @@ from stata_mcp.runs.index import write_runs_index
 from stata_mcp.runs.model import RunRecord, RunStatus
 from stata_mcp.runs.naming import create_run_identity
 from stata_mcp.runs.store import RunStore
+from stata_mcp.security.policy import CommandPolicy
 from stata_mcp.stata.stata_finder import StataFinder
 from stata_mcp.workspace.discovery import discover_project
 from stata_mcp.workspace.manifest import require_project_manifest
@@ -65,12 +66,22 @@ def _stata_quote(path: Path) -> str:
     return str(path).replace('"', '""')
 
 
-def _managed_dofile(content: str, log_path: Path, smcl_path: Path) -> str:
+def _managed_dofile(
+    content: str,
+    *,
+    project_root: Path,
+    outputs_directory: Path,
+    log_path: Path,
+    smcl_path: Path,
+) -> str:
     body = content if content.endswith("\n") else f"{content}\n"
     return "\n".join(
         (
             "* Managed by STATA-MCP; edit by creating a revision run.",
             "set more off",
+            f'global STATA_MCP_PROJECT_ROOT "{_stata_quote(project_root)}"',
+            f'global STATA_MCP_RUN_OUTPUTS "{_stata_quote(outputs_directory)}"',
+            'cd "$STATA_MCP_PROJECT_ROOT"',
             "capture log close _all",
             f'log using "{_stata_quote(log_path)}", text replace name(mcp_text)',
             f'log using "{_stata_quote(smcl_path)}", smcl replace name(mcp_smcl)',
@@ -109,6 +120,43 @@ def run_prepare(
     root, artifact_root, manifest = _context(runtime, project_path)
     parsed_plan_id = UUID(plan_id) if plan_id else None
     requires_plan = _requires_plan(intent, dofile_content, managed_analysis)
+    identity = create_run_identity(run_name, now=datetime.now(UTC))
+    parsed_parent_id = UUID(parent_run_id) if parent_run_id else None
+    record = RunRecord(
+        run_id=identity.run_id,
+        project_id=manifest.project_id,
+        run_name=identity.run_name,
+        stem=identity.stem,
+        actor_type="agent",
+        actor_client=actor_client,
+        intent_snapshot=intent,
+        working_directory=root,
+        created_at=identity.created_at,
+        parent_run_id=parsed_parent_id,
+        plan_id=parsed_plan_id,
+        source_sha256=hashlib.sha256(dofile_content.encode("utf-8")).hexdigest(),
+    )
+    paths = run_artifact_paths(artifact_root, record)
+    policy_report = CommandPolicy(
+        project_root=root,
+        artifact_root=artifact_root,
+        run_root=paths.outputs_directory,
+    ).validate(dofile_content)
+    if not policy_report.allowed:
+        raise ToolFailure(
+            "COMMAND_POLICY_VIOLATION",
+            "Stata code violates the active safe execution policy.",
+            details={
+                "violations": [
+                    {
+                        "code": violation.code,
+                        "line": violation.line,
+                        "command": violation.command,
+                    }
+                    for violation in policy_report.violations
+                ]
+            },
+        )
     if requires_plan and parsed_plan_id is None:
         raise ToolFailure(
             "PLAN_REQUIRED",
@@ -127,9 +175,7 @@ def run_prepare(
         if plan.status is not PlanStatus.APPROVED:
             raise ToolFailure("PLAN_REQUIRED", "Approve the ready analysis plan before execution.")
 
-    identity = create_run_identity(run_name, now=datetime.now(UTC))
     store = RunStore(artifact_root)
-    parsed_parent_id = UUID(parent_run_id) if parent_run_id else None
     if parsed_parent_id is not None:
         parent = store.get(parsed_parent_id)
         if parent is None:
@@ -141,23 +187,14 @@ def run_prepare(
             RunStatus.INTERRUPTED,
         }:
             raise ToolFailure("PARENT_RUN_NOT_TERMINAL", "A revision parent must be terminal.")
-    record = RunRecord(
-        run_id=identity.run_id,
-        project_id=manifest.project_id,
-        run_name=identity.run_name,
-        stem=identity.stem,
-        actor_type="agent",
-        actor_client=actor_client,
-        intent_snapshot=intent,
-        working_directory=root,
-        created_at=identity.created_at,
-        parent_run_id=parsed_parent_id,
-        plan_id=parsed_plan_id,
-        source_sha256=hashlib.sha256(dofile_content.encode("utf-8")).hexdigest(),
-    )
-    paths = run_artifact_paths(artifact_root, record)
     record = record.model_copy(update={"executed_dofile": paths.dofile})
-    managed_content = _managed_dofile(dofile_content, paths.log, paths.smcl)
+    managed_content = _managed_dofile(
+        dofile_content,
+        project_root=root,
+        outputs_directory=paths.outputs_directory,
+        log_path=paths.log,
+        smcl_path=paths.smcl,
+    )
     store.create(record)
     artifacts = prepare_run_artifacts(artifact_root, record, managed_content)
     write_runs_index(artifact_root, store.list_runs())

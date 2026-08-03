@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -12,6 +13,15 @@ from pathlib import Path
 def main() -> int:
     dofile = Path(sys.argv[-1])
     source = dofile.read_text(encoding="utf-8")
+    if "FAKE:SPAWN_CHILD" in source:
+        child = subprocess.Popen(
+            [sys.executable, "-c", "import time; time.sleep(30)"],
+        )
+        Path(os.environ["STATA_MCP_CHILD_PID_PATH"]).write_text(
+            str(child.pid),
+            encoding="utf-8",
+        )
+        time.sleep(30)
     sleep_match = re.search(r"FAKE:SLEEP=([0-9.]+)", source)
     if sleep_match:
         time.sleep(float(sleep_match.group(1)))
@@ -28,6 +38,9 @@ def main() -> int:
             content += f"r({stata_error.group(1)});\n"
         else:
             content += "completed\n"
+        secret = re.search(r"FAKE:LOG_SECRET=([^\s]+)", source)
+        if secret:
+            content += f"token={secret.group(1)}\n"
         log_path.write_text(content, encoding="utf-8")
     if "FAKE:MALFORMED_SMCL" in source:
         smcl_path.write_text("{txt unclosed", encoding="utf-8")

@@ -197,6 +197,7 @@ def finalize_run_artifacts(
     log_content: str,
     smcl_content: str,
     outputs: dict[str, bytes] | None = None,
+    include_existing_outputs: bool = False,
 ) -> RunArtifacts:
     """Write terminal artifacts once, hash them, then seal the public API with a marker."""
     if record.status not in TERMINAL_STATUSES:
@@ -214,6 +215,15 @@ def finalize_run_artifacts(
         _atomic_write(paths.log, log_content.encode("utf-8"))
         _atomic_write(paths.smcl, smcl_content.encode("utf-8"))
         generated_files = [paths.dofile, paths.log, paths.smcl]
+        if include_existing_outputs:
+            for existing in sorted(paths.outputs_directory.rglob("*")):
+                if existing.is_symlink():
+                    raise RunArtifactError("run output cannot be a symbolic link")
+                if existing.is_file():
+                    resolved = existing.resolve(strict=True)
+                    if not resolved.is_relative_to(paths.outputs_directory):
+                        raise RunArtifactError("run output escapes its outputs directory")
+                    generated_files.append(existing)
         for relative_path, content in (outputs or {}).items():
             output_path = _validated_output_path(paths.outputs_directory, relative_path)
             output_path.parent.mkdir(mode=0o755, parents=True, exist_ok=True)

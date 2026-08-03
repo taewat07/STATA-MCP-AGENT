@@ -115,3 +115,61 @@ async def test_mcp_managed_dofile_and_help_work_with_licensed_stata(tmp_path: Pa
     assert "STATA_MCP_MANAGED_OK" in Path(prepared["data"]["log"]).read_text(encoding="utf-8")
     assert help_result["ok"] is True
     assert "display" in help_result["data"]["content"].lower()
+
+
+@pytest.mark.stata
+@pytest.mark.asyncio
+async def test_safe_path_macros_keep_real_stata_outputs_inside_run(tmp_path: Path) -> None:
+    if not STATA_MP.is_file():
+        pytest.skip("licensed StataMP is not installed at the standard macOS location")
+    server = create_server(
+        process_working_directory=tmp_path,
+        stata_command=(str(STATA_MP),),
+    )
+    structured(await server.call_tool("project_init", {"artifact_dir": "analysis/stata"}))
+    plan = structured(
+        await server.call_tool(
+            "plan_prepare",
+            {
+                "draft": {
+                    "objective": "Verify run-owned Stata output containment.",
+                    "population": "Two synthetic observations created inside the run.",
+                    "outcome": "A synthetic numeric value.",
+                    "estimand": "No inferential estimand; execution-boundary verification only.",
+                    "model_family": "No model; deterministic data-generation check.",
+                    "missing_data_strategy": "No missing values are generated.",
+                }
+            },
+        )
+    )
+    plan_id = plan["data"]["plan_id"]
+    approved = structured(
+        await server.call_tool(
+            "plan_approve",
+            {"plan_id": plan_id, "approved_by": "licensed-stata-e2e"},
+        )
+    )
+    assert approved["data"]["status"] == "approved"
+    prepared = structured(
+        await server.call_tool(
+            "run_prepare",
+            {
+                "run_name": "run-owned-output-check",
+                "dofile_content": (
+                    "clear\nset obs 2\ngenerate value = _n\n"
+                    'save "$STATA_MCP_RUN_OUTPUTS/result.dta"'
+                ),
+                "intent": "Simple run-owned output check",
+                "plan_id": plan_id,
+            },
+        )
+    )
+    executed = structured(
+        await server.call_tool("run_execute", {"run_id": prepared["run"]["run_id"]})
+    )
+    output = Path(executed["run"]["artifact_dir"]) / "outputs" / "result.dta"
+
+    assert executed["run"]["status"] == "completed"
+    assert output.is_file()
+    manifest = (Path(executed["run"]["artifact_dir"]) / "manifest.json").read_text(encoding="utf-8")
+    assert "outputs/result.dta" in manifest

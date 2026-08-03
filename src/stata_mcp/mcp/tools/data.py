@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from stata_mcp.security.paths import PathCapability, PathPolicyError, authorize_path
+
 from ..schemas import ToolEnvelope, ToolFailure, success
 from ._runtime import MCPRuntime
 from .execution import _context
@@ -46,14 +48,19 @@ def data_inspect(
 ) -> ToolEnvelope:
     if preview_rows < 0 or preview_rows > 20:
         raise ToolFailure("INVALID_ARGUMENT", "preview_rows must be between 0 and 20.")
-    root, _, _ = _context(runtime, project_path)
-    raw = Path(data_path)
-    candidate = raw if raw.is_absolute() else root / raw
+    root, artifact_root, _ = _context(runtime, project_path)
     try:
-        resolved = candidate.resolve(strict=True)
-    except FileNotFoundError as error:
-        raise ToolFailure("DATA_NOT_FOUND", "The requested dataset does not exist.") from error
-    if not resolved.is_relative_to(root) or not resolved.is_file():
+        resolved = authorize_path(
+            data_path,
+            capability=PathCapability.PROJECT_READ,
+            project_root=root,
+            artifact_root=artifact_root,
+            must_exist=True,
+        )
+    except PathPolicyError as error:
+        code = "DATA_NOT_FOUND" if error.code == "PATH_NOT_FOUND" else "PATH_OUTSIDE_PROJECT"
+        raise ToolFailure(code, "Dataset must be an existing file inside the project.") from error
+    if not resolved.is_file():
         raise ToolFailure("PATH_OUTSIDE_PROJECT", "Dataset must be a file inside the project.")
     if resolved.suffix.lower() not in SUPPORTED_SUFFIXES:
         raise ToolFailure("DATA_FORMAT_UNSUPPORTED", "Dataset format is not supported.")

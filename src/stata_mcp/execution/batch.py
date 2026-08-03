@@ -51,14 +51,23 @@ class BatchBackend:
             except ProcessLookupError:
                 return
         else:  # pragma: no cover - exercised by Windows CI
-            process.terminate()
+            try:
+                subprocess.run(
+                    ("taskkill", "/PID", str(process.pid), "/T", "/F"),
+                    check=False,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=TERMINATION_GRACE_SECONDS,
+                )
+            except (OSError, subprocess.TimeoutExpired):
+                process.kill()
         try:
             process.wait(timeout=TERMINATION_GRACE_SECONDS)
         except subprocess.TimeoutExpired:
             if os.name == "posix":
                 with suppress(ProcessLookupError):
                     os.killpg(process.pid, signal.SIGKILL)
-            else:  # pragma: no cover - exercised by Windows CI
+            else:  # pragma: no cover - taskkill fallback
                 process.kill()
             process.wait(timeout=TERMINATION_GRACE_SECONDS)
 
@@ -74,9 +83,7 @@ class BatchBackend:
         environment["STATA_MCP_LOG_PATH"] = str(request.log_path)
         environment["STATA_MCP_SMCL_PATH"] = str(request.smcl_path)
         creation_flags = (
-            0
-            if os.name == "posix"
-            else int(getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
+            0 if os.name == "posix" else int(getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
         )
 
         process = subprocess.Popen(

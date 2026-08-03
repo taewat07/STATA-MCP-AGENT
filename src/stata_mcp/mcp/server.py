@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from stata_mcp.config.loader import ManifestError
 from stata_mcp.runs.artifacts import run_artifact_paths
 from stata_mcp.runs.store import RunStore
+from stata_mcp.security.paths import PathCapability, PathPolicyError, authorize_path
 from stata_mcp.workspace.paths import WorkspacePathError
 
 from .schemas import ToolEnvelope, ToolFailure, failure
@@ -83,7 +84,7 @@ def _invoke(
     except FileNotFoundError:
         return failure("FILE_NOT_FOUND", "The requested project file does not exist.")
     except Exception:
-        logger.exception("Unexpected MCP tool failure")
+        logger.error("Unexpected MCP tool failure; internal details suppressed")
         return failure("INTERNAL_ERROR", "The tool failed without exposing internal details.")
 
 
@@ -245,10 +246,21 @@ def create_server(
     ) -> ToolEnvelope:
         def operation() -> ToolEnvelope:
             root, _, _ = _context(runtime, project_path)
-            source = Path(dofile_path)
-            source = source if source.is_absolute() else root / source
-            source = source.resolve(strict=True)
-            if not source.is_relative_to(root) or source.suffix.lower() != ".do":
+            _, artifact_root, _ = _context(runtime, project_path)
+            try:
+                source = authorize_path(
+                    dofile_path,
+                    capability=PathCapability.PROJECT_READ,
+                    project_root=root,
+                    artifact_root=artifact_root,
+                    must_exist=True,
+                )
+            except PathPolicyError as error:
+                raise ToolFailure(
+                    "PATH_OUTSIDE_PROJECT",
+                    "Do-file must be inside the project.",
+                ) from error
+            if source.suffix.lower() != ".do" or not source.is_file():
                 raise ToolFailure("PATH_OUTSIDE_PROJECT", "Do-file must be inside the project.")
             prepared = run_prepare_impl(
                 runtime,
@@ -350,7 +362,20 @@ def create_server(
     ) -> ToolEnvelope:
         def operation() -> ToolEnvelope:
             _, artifact_root, _ = _context(runtime, project_path)
-            original = Path(original_dofile_path).resolve(strict=True)
+            root, artifact_root, _ = _context(runtime, project_path)
+            try:
+                original = authorize_path(
+                    original_dofile_path,
+                    capability=PathCapability.ARTIFACT_READ,
+                    project_root=root,
+                    artifact_root=artifact_root,
+                    must_exist=True,
+                )
+            except PathPolicyError as error:
+                raise ToolFailure(
+                    "PATH_OUTSIDE_ARTIFACTS",
+                    "Original do-file must be a managed project artifact.",
+                ) from error
             records = RunStore(artifact_root).list_runs()
             parent = next(
                 (

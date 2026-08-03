@@ -9,6 +9,7 @@ from uuid import UUID
 from stata_mcp.runs.artifacts import finalize_run_artifacts
 from stata_mcp.runs.model import RunStatus
 from stata_mcp.runs.store import RunNotFoundError, RunStore
+from stata_mcp.security.redaction import SecretRedactor
 
 from .base import (
     BackendDisposition,
@@ -43,6 +44,7 @@ class ExecutionController:
         if self._store.get(run_id) is None:
             raise RunNotFoundError(f"run {run_id} does not exist")
         token = cancellation or CancellationToken()
+        redactor = SecretRedactor.from_environment()
         self._store.transition(run_id, RunStatus.RUNNING, at=datetime.now(UTC))
         try:
             backend_result = self._backend.execute(request, cancellation=token)
@@ -55,7 +57,7 @@ class ExecutionController:
             error_code = (
                 "BACKEND_LAUNCH_FAILED" if isinstance(error, OSError) else "BACKEND_FAILURE"
             )
-            message = f"{type(error).__name__}: {error}\n"
+            message = redactor.redact_text(f"{type(error).__name__}: {error}\n")
             finalize_run_artifacts(
                 self._artifact_root,
                 terminal_record,
@@ -86,16 +88,17 @@ class ExecutionController:
         finalize_run_artifacts(
             self._artifact_root,
             terminal_record,
-            log_content=backend_result.log_content,
-            smcl_content=backend_result.smcl_content,
+            log_content=redactor.redact_text(backend_result.log_content),
+            smcl_content=redactor.redact_text(backend_result.smcl_content),
+            include_existing_outputs=True,
         )
         return ExecutionResult(
             run_id=run_id,
             status=target,
             process_return_code=backend_result.process_return_code,
             stata_return_code=backend_result.stata_return_code,
-            stdout=backend_result.stdout,
-            stderr=backend_result.stderr,
-            warnings=backend_result.warnings,
+            stdout=redactor.redact_text(backend_result.stdout),
+            stderr=redactor.redact_text(backend_result.stderr),
+            warnings=tuple(redactor.redact_text(warning) for warning in backend_result.warnings),
             error_code=backend_result.error_code,
         )

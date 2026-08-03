@@ -574,7 +574,7 @@ class DataInfoBase(ABC):
                     "var_numbers": 12,
                     "var_list": ["make", "price", "mpg", "rep78", "headroom", "trunk",
                                  "weight", "length", "turn", "displacement", "gear_ratio", "foreign"],
-                    "hash": "c557a2db346b522404c2f22932048de4"
+                    "hash": "<dataset-content-hash>"
                 },
                 "info_config": {
                     "metrics": ["obs", "mean", "stderr", "min", "max"],

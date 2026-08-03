@@ -13,7 +13,7 @@ def test_stata_return_code_is_parsed_separately_from_process_code() -> None:
     log = ". regress outcome exposure\nvariable exposure not found\nr(111);\n"
 
     assert parse_stata_return_code(log) == 111
-    assert parse_stata_return_code("display \"r(198)\"\ncompleted\n") is None
+    assert parse_stata_return_code('display "r(198)"\ncompleted\n') is None
     assert parse_stata_return_code("r(111);\nr(198);\n") == 198
 
 
