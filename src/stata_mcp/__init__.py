@@ -1,5 +1,4 @@
 #!/usr/bin/python3
-# -*- coding: utf-8 -*-
 #
 # Copyright (C) 2025 - Present Sepine Tam, Inc. All Rights Reserved
 #
@@ -8,6 +7,7 @@
 # @File   : __init__.py
 
 from importlib.metadata import PackageNotFoundError, version
+from typing import Any
 
 try:
     __version__ = version("stata-mcp-repro")
@@ -15,10 +15,10 @@ except PackageNotFoundError:
     __version__ = "0.0.0"
 __author__ = "Song Tan <sepinetan@gmail.com>"
 
-_default_server_cache = None
+_default_server_cache: Any | None = None
 
 
-def _get_default_server():
+def _get_default_server() -> Any:
     """Return the default MCP server with the all-tools profile registered."""
     global _default_server_cache
 
@@ -39,7 +39,7 @@ def _get_default_server():
     return _default_server_cache
 
 
-def __getattr__(name: str):
+def __getattr__(name: str) -> Any:
     """Provide lazy access to exported package attributes."""
     if name == "stata_mcp":
         return _get_default_server()

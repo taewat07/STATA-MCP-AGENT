@@ -67,3 +67,76 @@ dev = [
     "pytest-cov>=7,<8",
     "ruff>=0.12,<1",
 ]
+
+[tool.pytest.ini_options]
+addopts = "--strict-config --strict-markers --cov=stata_mcp --cov-report=term-missing"
+testpaths = ["tests"]
+markers = [
+    "contract: public CLI and MCP contract tests",
+    "integration: tests crossing module or process boundaries",
+    "security: adversarial security and policy tests",
+    "stata: tests requiring a licensed Stata installation",
+    "unit: focused tests without external processes",
+]
+
+[tool.coverage.run]
+branch = true
+source_pkgs = ["stata_mcp"]
+omit = [
+    "src/stata_mcp/api/*",
+    "src/stata_mcp/cli/*",
+    "src/stata_mcp/core/*",
+    "src/stata_mcp/data_info/*",
+    "src/stata_mcp/evaluate/*",
+    "src/stata_mcp/guard/*",
+    "src/stata_mcp/monitor/*",
+    "src/stata_mcp/stata/*",
+    "src/stata_mcp/utils/*",
+    "src/stata_mcp/_data_info_metrics.py",
+    "src/stata_mcp/_diagnostic_logging.py",
+    "src/stata_mcp/central.py",
+    "src/stata_mcp/central_launcher.py",
+    "src/stata_mcp/config.py",
+    "src/stata_mcp/mcp_servers.py",
+]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_covered = true
+exclude_also = [
+    'if __name__ == "__main__":',
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+include = [
+    "pyproject.toml",
+    "tests/**/*.py",
+    "src/stata_mcp/__init__.py",
+    "src/stata_mcp/config/**/*.py",
+    "src/stata_mcp/execution/**/*.py",
+    "src/stata_mcp/install/**/*.py",
+    "src/stata_mcp/mcp/**/*.py",
+    "src/stata_mcp/migration/**/*.py",
+    "src/stata_mcp/planning/**/*.py",
+    "src/stata_mcp/results/**/*.py",
+    "src/stata_mcp/runs/**/*.py",
+    "src/stata_mcp/security/**/*.py",
+    "src/stata_mcp/web/**/*.py",
+    "src/stata_mcp/workspace/**/*.py",
+]
+
+[tool.ruff.lint]
+select = ["B", "E4", "E7", "E9", "F", "I", "RUF", "SIM", "UP"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_configs = true
+ignore_missing_imports = true
+exclude = [
+    '^src/stata_mcp/(api|cli|core|data_info|evaluate|guard|monitor|stata|utils)/',
+    '^src/stata_mcp/(_data_info_metrics|_diagnostic_logging|central|central_launcher|config|mcp_servers)\.py$',
+]
