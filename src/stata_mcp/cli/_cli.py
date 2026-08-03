@@ -16,6 +16,7 @@ from ._handlers import (
     handle_config,
     handle_doctor,
     handle_install,
+    handle_migrate_central,
     handle_project,
     handle_projects,
     handle_server,
@@ -28,6 +29,7 @@ from ._parsers import (
     add_config_parser,
     add_doctor_parser,
     add_install_parser,
+    add_migrate_central_parser,
     add_project_parser,
     add_projects_parser,
     add_server_parser,
@@ -47,6 +49,7 @@ def main() -> None:
     add_server_parser(subparsers)
     add_project_parser(subparsers)
     add_projects_parser(subparsers)
+    add_migrate_central_parser(subparsers)
     tool_parser = add_tool_parser(subparsers)
     config_parser = add_config_parser(subparsers)
     add_install_parser(subparsers)
@@ -78,6 +81,9 @@ def main() -> None:
 
     if args.command == "projects":
         sys.exit(handle_projects(args))
+
+    if args.command == "migrate-central":
+        sys.exit(handle_migrate_central(args))
 
     if args.command == "config":
         exit_code = handle_config(args)

@@ -1,0 +1,5 @@
+. summarize value
+
+    Variable | Obs Mean
+-------------+---------
+       value |   2  1.5

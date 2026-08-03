@@ -179,6 +179,23 @@ def add_projects_parser(subparsers: argparse._SubParsersAction) -> argparse.Argu
     return projects_parser
 
 
+def add_migrate_central_parser(
+    subparsers: argparse._SubParsersAction,
+) -> argparse.ArgumentParser:
+    """Add explicit, copy-first legacy central archive migration commands."""
+    parser = subparsers.add_parser(
+        "migrate-central",
+        help="Plan or apply a non-destructive legacy central workspace migration",
+    )
+    actions = parser.add_subparsers(dest="migration_action", required=True)
+    plan = actions.add_parser("plan", help="Inventory archive and write an editable map")
+    plan.add_argument("--source", type=Path, required=True)
+    plan.add_argument("--output", type=Path, required=True)
+    apply = actions.add_parser("apply", help="Copy and verify a fully reviewed map")
+    apply.add_argument("--map", dest="map_path", type=Path, required=True)
+    return parser
+
+
 def add_tool_parser(subparsers: argparse._SubParsersAction) -> argparse.ArgumentParser:
     """Add the tool subcommand parser."""
     tool_parser = subparsers.add_parser("tool", help="Run local Stata tools through the API module")

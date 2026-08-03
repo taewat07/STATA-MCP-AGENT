@@ -1,0 +1,16 @@
+{
+  "stem": "20260603180000",
+  "run_name": "synthetic-summary",
+  "dofile": "/synthetic/central/projects/Downloads/Synthetic Study/stata-mcp-folder/stata-mcp-dofile/20260603180000.do",
+  "status": "migrated legacy",
+  "logs": [
+    "/synthetic/central/projects/Downloads/Synthetic Study/stata-mcp-folder/stata-mcp-logs/20260603180000.log"
+  ],
+  "datasets": [],
+  "results": [
+    "/synthetic/central/projects/Downloads/Synthetic Study/stata-mcp-folder/summary.csv"
+  ],
+  "return_code": "",
+  "original_name": "synthetic-summary.do",
+  "updated_at": "2026-06-03T18:00:00+07:00"
+}

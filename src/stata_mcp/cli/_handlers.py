@@ -194,6 +194,43 @@ def handle_projects(args: Namespace) -> int:
     return 0
 
 
+def handle_migrate_central(args: Namespace) -> int:
+    """Inventory or apply reviewed copy-first legacy migrations."""
+    from pathlib import Path
+
+    from stata_mcp.migration.central import (
+        MigrationError,
+        apply_migration_plan,
+        inventory_central,
+        write_migration_plan,
+    )
+
+    try:
+        if args.migration_action == "plan":
+            inventory = inventory_central(args.source)
+            output = write_migration_plan(inventory, args.output)
+            print(f"Wrote {inventory.project_count}-project migration map: {output}")
+            print("Source archive was inventoried read-only. Review every pending entry.")
+        elif args.migration_action == "apply":
+            results = apply_migration_plan(args.map_path)
+            migrated = [result for result in results if result.action == "migrate"]
+            skipped = len(results) - len(migrated)
+            print(f"Verified migrations: {len(migrated)}; skipped: {skipped}")
+            for result in migrated:
+                assert result.destination is not None
+                print(
+                    f"{result.migration_id}\tfiles={result.copied_files + result.unchanged_files}"
+                    f"\truns={result.converted_runs}\t{Path(result.destination)}"
+                )
+            print("Legacy source archive was preserved.")
+        else:
+            return 2
+    except (MigrationError, OSError, ValueError) as error:
+        print(f"Migration failed: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def _confirm_ado_install(args: Namespace) -> bool:
     """Prompt for confirmation before a CLI ado package installation."""
     source_details = (
