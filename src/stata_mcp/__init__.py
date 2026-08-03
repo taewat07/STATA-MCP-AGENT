@@ -19,20 +19,19 @@ _default_server_cache: Any | None = None
 
 
 def _get_default_server() -> Any:
-    """Return the default MCP server with the all-tools profile registered."""
+    """Return the cached project-local MCP server."""
     global _default_server_cache
 
     if _default_server_cache is not None:
         return _default_server_cache
 
     try:
-        from .mcp_servers import register_tools
-        from .mcp_servers import stata_mcp as server
+        from .mcp.server import create_server
 
-        register_tools(server, profile="all")
+        server = create_server()
     except AttributeError as error:
         raise RuntimeError(
-            "Failed to initialize the default 'mcp-for-stata' server due to an internal attribute error."
+            "Failed to initialize the default project-local Stata MCP server."
         ) from error
 
     _default_server_cache = server

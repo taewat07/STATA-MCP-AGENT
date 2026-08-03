@@ -357,20 +357,13 @@ def handle_verify(args: Namespace) -> int:
 
 def handle_server(args: Namespace) -> None:
     """Handle the default behavior of starting the MCP server."""
-    from ..mcp_servers import register_tools
-    from ..mcp_servers import stata_mcp as mcp
+    from ..mcp.server import create_server
 
     if getattr(args, "unsafe_profile", False):
-        profile = "unsafe"
-    elif getattr(args, "core_profile", False):
-        profile = "core"
-    elif getattr(args, "all_profile", False):
-        profile = "all"
-    else:
-        profile = "all"
-
-    logging.info("Starting server with tool profile: %s", profile)
-    register_tools(mcp, profile=profile)
+        logging.warning(
+            "Privileged package installation stays outside the ordinary MCP tool surface."
+        )
+    mcp = create_server()
 
     transport = args.transport
     if transport == "http":

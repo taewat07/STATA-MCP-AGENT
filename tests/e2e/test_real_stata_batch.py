@@ -9,12 +9,20 @@ import pytest
 from stata_mcp.execution.base import ExecutionRequest
 from stata_mcp.execution.batch import BatchBackend
 from stata_mcp.execution.controller import ExecutionController
+from stata_mcp.mcp.server import create_server
 from stata_mcp.runs.artifacts import prepare_run_artifacts
 from stata_mcp.runs.model import RunRecord, RunStatus
 from stata_mcp.runs.naming import create_run_stem, uuid7
 from stata_mcp.runs.store import RunStore
 
 STATA_MP = Path("/Applications/StataNow/StataMP.app/Contents/MacOS/stata-mp")
+
+
+def structured(result: object) -> dict[str, object]:
+    assert isinstance(result, tuple)
+    payload = result[1]
+    assert isinstance(payload, dict)
+    return payload
 
 
 @pytest.mark.stata
@@ -73,3 +81,37 @@ def test_licensed_stata_batch_produces_terminal_provenance(tmp_path: Path) -> No
     assert persisted is not None and persisted.status is RunStatus.COMPLETED
     assert "STATA_MCP_E2E_OK" in artifacts.log.read_text(encoding="utf-8")
     assert (artifacts.run_directory / ".immutable").is_file()
+
+
+@pytest.mark.stata
+@pytest.mark.asyncio
+async def test_mcp_managed_dofile_and_help_work_with_licensed_stata(tmp_path: Path) -> None:
+    if not STATA_MP.is_file():
+        pytest.skip("licensed StataMP is not installed at the standard macOS location")
+    server = create_server(
+        process_working_directory=tmp_path,
+        stata_command=(str(STATA_MP),),
+    )
+    structured(await server.call_tool("project_init", {"artifact_dir": "analysis/stata"}))
+    prepared = structured(
+        await server.call_tool(
+            "run_prepare",
+            {
+                "run_name": "licensed-mcp-smoke-check",
+                "dofile_content": 'display "STATA_MCP_MANAGED_OK"',
+                "intent": "Simple licensed Stata smoke check",
+            },
+        )
+    )
+    executed = structured(
+        await server.call_tool(
+            "run_execute",
+            {"run_id": prepared["run"]["run_id"]},
+        )
+    )
+    help_result = structured(await server.call_tool("stata_help", {"command": "display"}))
+
+    assert executed["run"]["status"] == "completed"
+    assert "STATA_MCP_MANAGED_OK" in Path(prepared["data"]["log"]).read_text(encoding="utf-8")
+    assert help_result["ok"] is True
+    assert "display" in help_result["data"]["content"].lower()

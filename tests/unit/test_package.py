@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 import stata_mcp
+from stata_mcp.mcp import server as server_module
 
 
 def test_public_version_matches_distribution_version() -> None:
@@ -15,33 +16,26 @@ def test_public_version_matches_distribution_version() -> None:
 
 
 def test_default_server_is_registered_once(monkeypatch: pytest.MonkeyPatch) -> None:
-    fake_module = ModuleType("stata_mcp.mcp_servers")
     fake_server = object()
-    registrations: list[tuple[object, str]] = []
+    creations: list[bool] = []
 
-    def register_tools(server: object, profile: str) -> None:
-        registrations.append((server, profile))
+    def create_server() -> object:
+        creations.append(True)
+        return fake_server
 
-    fake_module.register_tools = register_tools  # type: ignore[attr-defined]
-    fake_module.stata_mcp = fake_server  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "stata_mcp.mcp_servers", fake_module)
+    monkeypatch.setattr(server_module, "create_server", create_server)
     monkeypatch.setattr(stata_mcp, "_default_server_cache", None)
 
     assert stata_mcp._get_default_server() is fake_server
     assert stata_mcp._get_default_server() is fake_server
-    assert registrations == [(fake_server, "all")]
+    assert creations == [True]
 
 
 def test_default_server_wraps_internal_attribute_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    fake_module = ModuleType("stata_mcp.mcp_servers")
-    fake_module.stata_mcp = object()  # type: ignore[attr-defined]
-
-    def register_tools(server: object, profile: str) -> None:
-        del server, profile
+    def create_server() -> object:
         raise AttributeError("broken registration")
 
-    fake_module.register_tools = register_tools  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "stata_mcp.mcp_servers", fake_module)
+    monkeypatch.setattr(server_module, "create_server", create_server)
     monkeypatch.setattr(stata_mcp, "_default_server_cache", None)
 
     with pytest.raises(RuntimeError, match="Failed to initialize"):

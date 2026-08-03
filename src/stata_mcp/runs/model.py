@@ -50,6 +50,7 @@ class RunRecord(BaseModel):
     status: RunStatus = RunStatus.PREPARED
     actor_type: Literal["human", "agent"]
     actor_client: str = Field(min_length=1, max_length=200)
+    intent_snapshot: str | None = Field(default=None, min_length=1, max_length=2_000)
     working_directory: Path
     created_at: datetime
     started_at: datetime | None = None

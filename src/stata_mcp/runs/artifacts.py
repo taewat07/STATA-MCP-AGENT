@@ -100,6 +100,12 @@ def _paths(run_directory: Path, stem: str) -> RunArtifacts:
     )
 
 
+def run_artifact_paths(artifact_root: Path, record: RunRecord) -> RunArtifacts:
+    """Return canonical paths for a run without creating or changing files."""
+    canonical_root = artifact_root.resolve(strict=True)
+    return _paths(_run_directory(canonical_root, record), record.stem)
+
+
 def sha256_file(path: Path) -> str:
     """Hash one artifact without loading it wholly into memory."""
     digest = hashlib.sha256()
