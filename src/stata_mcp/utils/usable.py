@@ -113,34 +113,27 @@ def test_stata_execution(stata_cli_path: Optional[str]) -> bool:
 
 
 def check_directories() -> Dict[str, Tuple[str, bool]]:
-    """Check if required directories exist and create them if needed"""
-    home_dir = os.path.expanduser("~")
-    documents_path = os.path.join(home_dir, "Documents")
+    """Inspect configured project directories without creating anything."""
+    from ..config.loader import ManifestError
+    from ..workspace.manifest import require_project_manifest
+    from ..workspace.paths import resolve_project_path
 
-    # Define directories that should exist
-    base_path = os.path.join(documents_path, "stata-mcp-folder")
-    dirs = {
-        "base_dir": (base_path, False),
-        "log_dir": (os.path.join(base_path, "stata-mcp-log"), False),
-        "dofile_dir": (os.path.join(base_path, "stata-mcp-dofile"), False),
-        "result_dir": (os.path.join(base_path, "stata-mcp-result"), False),
+    try:
+        manifest = require_project_manifest(Path.cwd())
+        base_path = resolve_project_path(Path.cwd(), manifest.artifact_dir)
+    except (ManifestError, ValueError):
+        return {"artifact_root": (str(Path.cwd()), False)}
+
+    directories = {
+        "artifact_root": base_path,
+        "log_dir": base_path / "stata-mcp-log",
+        "dofile_dir": base_path / "stata-mcp-dofile",
+        "result_dir": base_path / "stata-mcp-result",
     }
-
-    # Check and create directories if they don't exist
-    for name, (path, _) in dirs.items():
-        exists = os.path.exists(path)
-        if not exists:
-            try:
-                os.makedirs(path, exist_ok=True)
-                exists = True
-                print(f"  Created directory: {path}")
-            except Exception as e:
-                print(f"  Error creating directory {path}: {e}")
-
-        is_writable = os.access(path, os.W_OK) if exists else False
-        dirs[name] = (path, exists and is_writable)
-
-    return dirs
+    return {
+        name: (str(path), path.is_dir() and os.access(path, os.W_OK))
+        for name, path in directories.items()
+    }
 
 
 def animate_loading(seconds: int) -> None:

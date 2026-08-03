@@ -144,6 +144,30 @@ def handle_tool(args: Namespace) -> int:
     return 0
 
 
+def handle_project(args: Namespace) -> int:
+    """Inspect or initialize the project-local workspace."""
+    from .project import project_error, project_init, project_status
+
+    try:
+        if args.project_action == "status":
+            result = project_status(args.project)
+        elif args.project_action == "init":
+            result = project_init(
+                args.artifact_dir,
+                explicit_project=args.project,
+                project_name=args.name,
+            )
+        else:
+            return 2
+    except Exception as error:
+        result = project_error(error)
+        print_cli_result(result)
+        return 1
+
+    print_cli_result(result)
+    return 0
+
+
 def _confirm_ado_install(args: Namespace) -> bool:
     """Prompt for confirmation before a CLI ado package installation."""
     source_details = (

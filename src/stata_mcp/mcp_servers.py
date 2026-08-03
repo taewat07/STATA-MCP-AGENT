@@ -724,7 +724,7 @@ def read_log(
         str: The content of the file as a string.
 
     Raises:
-        PermissionError: If the file is not within the allowed stata-mcp-folder directory.
+        PermissionError: If the file is outside the project artifact directory.
         FileNotFoundError: If the file does not exist.
         IOError: If an error occurs while reading the file.
 
@@ -752,7 +752,7 @@ def read_log(
         )
         raise PermissionError(
             "Access denied: File is outside the allowed directory. "
-            "read_file can only read files within the stata-mcp-folder."
+            "read_file can only read files within the project artifact directory."
         )
 
     if not path.exists():
@@ -807,11 +807,11 @@ def _require_within(path: Path, roots: list[Path], operation: str) -> Path:
             return resolved
         except ValueError:
             continue
-    raise PermissionError(f"{operation} is restricted to the current project and central Stata MCP workspace")
+    raise PermissionError(f"{operation} is restricted to the current project artifact directory")
 
 
 def write_dofile(content: str, run_name: str, encoding: str = "utf-8") -> str:
-    """Write a descriptively named Stata do-file into the central workspace."""
+    """Write a descriptively named Stata do-file into the project artifact root."""
     stem = create_run_stem(run_name)
     file_path = config.STATA_MCP_FOLDER.DO / f"{stem}.do"
     file_path.write_text(content, encoding=encoding)
@@ -862,7 +862,7 @@ def append_dofile(
 
 
 def read_file(file_path: str, encoding: str = "utf-8") -> str:
-    """Read a text artifact from the central Stata MCP workspace."""
+    """Read a text artifact from the project artifact root."""
     path = _require_within(Path(file_path), [config.STATA_MCP_FOLDER.path], "read_file")
     if not path.is_file():
         raise FileNotFoundError(f"File {path} does not exist")
@@ -870,7 +870,7 @@ def read_file(file_path: str, encoding: str = "utf-8") -> str:
 
 
 def load_figure(figure_path: str) -> Image:
-    """Load a PNG or JPEG artifact from the central workspace."""
+    """Load a PNG or JPEG artifact from the project artifact root."""
     path = _require_within(Path(figure_path), [config.STATA_MCP_FOLDER.path], "load_figure")
     if path.suffix.lower() not in {".png", ".jpg", ".jpeg"}:
         raise ValueError("load_figure supports PNG and JPEG files only")
@@ -880,7 +880,7 @@ def load_figure(figure_path: str) -> Image:
 
 
 def mk_dir(path: str) -> bool:
-    """Create a directory inside the central Stata MCP workspace."""
+    """Create a directory inside the project artifact root."""
     absolute = Path(path)
     if not absolute.is_absolute():
         absolute = config.STATA_MCP_FOLDER.path / absolute

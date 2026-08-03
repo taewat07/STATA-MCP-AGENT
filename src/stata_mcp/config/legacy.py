@@ -61,7 +61,7 @@ class DataInfoToolConfig:
 
 
 class StataMcpFolder:
-    """Lazy-create stata-mcp-folder sub-directories on first property access."""
+    """Lazy-create project artifact subdirectories on first property access."""
 
     def __init__(self, base: Path):
         self._base = base
@@ -1180,89 +1180,26 @@ class Config:
 
     @property
     def WORKING_DIR(self) -> Path:
-        cwd = self._get_config_value(
-            config_keys=["PROJECT", "WORKING_DIR"],
-            env_var="STATA_MCP__CWD",
-            # Backward compatibility support
-            default=os.getenv("STATA_MCP_CWD", Path.cwd()),
-            converter=self._to_path,
-        )
+        from ..workspace.discovery import discover_project
 
-        try:
-            cwd.mkdir(parents=True, exist_ok=True)
-            test_file = cwd / ".stata_mcp_write_test"
-            test_file.touch()
-            test_file.unlink()
-        except (OSError, PermissionError):
-            fallback = Path.home() / "Documents"
-            logger.warning(
-                "WORKING_DIR %s is not writable; falling back to %s", cwd, fallback
-            )
-            cwd = fallback
-
-        return cwd
-
-    def _migrate_stata_mcp_folder_warning(self):
-        old_folder = self.WORKING_DIR / "stata-mcp-folder"
-        if not old_folder.exists():
-            return
-
-        migrated_marker = old_folder / ".migrated"
-        if migrated_marker.exists():
-            return
-
-        migrate_message = (
-            'Warning! Stata MCP has migrated from "$PWD / stata-mcp-folder" '
-            'to "$PWD / .statamcp" since v1.16.0. '
-            "To keep using the old folder, set environment variable "
-            "STATA_MCP__FOLDER_TAG=stata-mcp-folder."
-        )
-        warning_file = old_folder / "README"
-        if not warning_file.exists():
-            warning_file.write_text(migrate_message)
-        else:
-            old_folder_readme = warning_file.read_text()
-            if migrate_message not in old_folder_readme:
-                warning_file.write_text(migrate_message + "\n" + old_folder_readme)
-
-        migrated_marker.touch()
-        logger.info(
-            "Migrated old stata-mcp-folder to new layout; wrote README at %s",
-            warning_file,
-        )
-
-    @cached_property
-    def STATA_MCP_FOLDER_TAG(self) -> str:
-        return self._get_config_value(
-            config_keys=["PROJECT", "FOLDER_TAG"],
-            env_var="STATA_MCP__FOLDER_TAG",
-            default=".statamcp",
-            converter=self._to_str,
-            validator=lambda x: isinstance(x, str),
-        )
+        explicit_cwd = os.getenv("STATA_MCP__CWD") or os.getenv("STATA_MCP_CWD")
+        if explicit_cwd:
+            return discover_project(explicit_project=Path(explicit_cwd)).root
+        return discover_project(process_working_directory=Path.cwd()).root
 
     @cached_property
     def OUTPUT_ROOT(self) -> Path:
-        """Return the artifact root without changing the Stata working directory.
+        """Return the manifest-authorized project-local artifact root."""
+        from ..workspace.manifest import require_project_manifest
+        from ..workspace.paths import resolve_project_path
 
-        Upstream historically colocates generated artifacts with ``WORKING_DIR``.
-        The central adapter sets ``STATA_MCP__OUTPUT_ROOT`` so project-relative
-        dataset paths keep resolving from the original project while generated
-        do-files, logs, results, and temporary files live in a central tree.
-        """
-        output_root = self._get_config_value(
-            config_keys=["PROJECT", "OUTPUT_ROOT"],
-            env_var="STATA_MCP__OUTPUT_ROOT",
-            default=self.WORKING_DIR,
-            converter=self._to_path,
-        )
-        output_root.mkdir(parents=True, exist_ok=True)
-        return output_root
+        project_root = self.WORKING_DIR
+        manifest = require_project_manifest(project_root)
+        return resolve_project_path(project_root, manifest.artifact_dir)
 
     @cached_property
     def STATA_MCP_FOLDER(self) -> StataMcpFolder:
-        self._migrate_stata_mcp_folder_warning()
-        return StataMcpFolder(self.OUTPUT_ROOT / self.STATA_MCP_FOLDER_TAG)
+        return StataMcpFolder(self.OUTPUT_ROOT)
 
     @property
     def CLEAN_LOG_DAYS(self) -> int:

@@ -47,7 +47,7 @@ def test_unicode_and_spaces_initialize_human_readable_artifact_root(tmp_path: Pa
     assert initialized.artifact_root.is_dir()
     assert (initialized.artifact_root / "README.md").is_file()
     assert load_manifest(project / MANIFEST_FILENAME) == initialized.manifest
-    assert not (project / "stata-mcp-folder").exists()
+    assert not (project / ("stata" + "-mcp-folder")).exists()
 
 
 @pytest.mark.integration

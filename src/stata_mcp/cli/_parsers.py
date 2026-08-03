@@ -73,7 +73,7 @@ def add_config_argument(
 def create_root_parser() -> argparse.ArgumentParser:
     """Create the root parser with global options."""
     try:
-        package_version = version("stata-mcp")
+        package_version = version("stata-mcp-repro")
     except PackageNotFoundError:
         package_version = "0.0.0"
 
@@ -140,6 +140,29 @@ def add_server_parser(subparsers: argparse._SubParsersAction) -> argparse.Argume
         help="MCP server transport method (default: stdio)",
     )
     return server_parser
+
+
+def add_project_parser(subparsers: argparse._SubParsersAction) -> argparse.ArgumentParser:
+    """Add read-only project status and explicit initialization commands."""
+    project_parser = subparsers.add_parser(
+        "project",
+        help="Inspect or initialize the project-local Stata workspace",
+    )
+    project_subparsers = project_parser.add_subparsers(dest="project_action", required=True)
+
+    status_parser = project_subparsers.add_parser("status", help="Show project workspace status")
+    status_parser.add_argument("--project", type=Path, default=None)
+
+    init_parser = project_subparsers.add_parser("init", help="Initialize this Stata project")
+    init_parser.add_argument("--project", type=Path, default=None)
+    init_parser.add_argument(
+        "--artifact-dir",
+        required=True,
+        metavar="RELATIVE_PATH",
+        help="Human-readable artifact directory inside the project",
+    )
+    init_parser.add_argument("--name", default=None, help="Project display name")
+    return project_parser
 
 
 def add_tool_parser(subparsers: argparse._SubParsersAction) -> argparse.ArgumentParser:

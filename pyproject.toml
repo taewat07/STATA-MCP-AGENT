@@ -85,7 +85,10 @@ branch = true
 source_pkgs = ["stata_mcp"]
 omit = [
     "src/stata_mcp/api/*",
-    "src/stata_mcp/cli/*",
+    "src/stata_mcp/cli/__init__.py",
+    "src/stata_mcp/cli/_cli.py",
+    "src/stata_mcp/cli/_handlers.py",
+    "src/stata_mcp/cli/_parsers.py",
     "src/stata_mcp/core/*",
     "src/stata_mcp/data_info/*",
     "src/stata_mcp/evaluate/*",
@@ -96,7 +99,6 @@ omit = [
     "src/stata_mcp/_data_info_metrics.py",
     "src/stata_mcp/_diagnostic_logging.py",
     "src/stata_mcp/central.py",
-    "src/stata_mcp/central_launcher.py",
     "src/stata_mcp/config/legacy.py",
     "src/stata_mcp/mcp_servers.py",
 ]
@@ -117,6 +119,8 @@ include = [
     "pyproject.toml",
     "tests/**/*.py",
     "src/stata_mcp/__init__.py",
+    "src/stata_mcp/central_launcher.py",
+    "src/stata_mcp/cli/project.py",
     "src/stata_mcp/config/**/*.py",
     "src/stata_mcp/execution/**/*.py",
     "src/stata_mcp/install/**/*.py",
@@ -139,7 +143,8 @@ strict = true
 warn_unused_configs = true
 ignore_missing_imports = true
 exclude = [
-    '^src/stata_mcp/(api|cli|core|data_info|evaluate|guard|monitor|stata|utils)/',
-    '^src/stata_mcp/(_data_info_metrics|_diagnostic_logging|central|central_launcher|config|mcp_servers)\.py$',
+    '^src/stata_mcp/(api|core|data_info|evaluate|guard|monitor|stata|utils)/',
+    '^src/stata_mcp/cli/(__init__|_cli|_handlers|_parsers)\.py$',
+    '^src/stata_mcp/(_data_info_metrics|_diagnostic_logging|central|config|mcp_servers)\.py$',
     '^src/stata_mcp/config/legacy\.py$',
 ]
