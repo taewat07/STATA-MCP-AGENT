@@ -165,6 +165,20 @@ def add_project_parser(subparsers: argparse._SubParsersAction) -> argparse.Argum
     return project_parser
 
 
+def add_projects_parser(subparsers: argparse._SubParsersAction) -> argparse.ArgumentParser:
+    """Add cross-project pointer registry commands."""
+    projects_parser = subparsers.add_parser(
+        "projects",
+        help="List known project pointers without copying project artifacts",
+    )
+    projects_subparsers = projects_parser.add_subparsers(
+        dest="projects_action",
+        required=True,
+    )
+    projects_subparsers.add_parser("list", help="List registered Stata projects")
+    return projects_parser
+
+
 def add_tool_parser(subparsers: argparse._SubParsersAction) -> argparse.ArgumentParser:
     """Add the tool subcommand parser."""
     tool_parser = subparsers.add_parser("tool", help="Run local Stata tools through the API module")

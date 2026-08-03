@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+import sqlite3
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -10,6 +12,15 @@ from stata_mcp.config.loader import ManifestError, load_manifest
 from stata_mcp.workspace.discovery import discover_project
 from stata_mcp.workspace.manifest import initialize_project
 from stata_mcp.workspace.paths import WorkspacePathError, resolve_project_path
+from stata_mcp.workspace.registry import REGISTRY_UNAVAILABLE_WARNING, ProjectRegistry
+
+
+def _register_pointer(project_root: Path, payload: dict[str, object]) -> None:
+    try:
+        ProjectRegistry().register_project(project_root)
+    except (OSError, sqlite3.Error):
+        logging.warning("Global project pointer registry update failed")
+        payload["registry_warning"] = REGISTRY_UNAVAILABLE_WARNING
 
 
 def project_status(explicit_project: Path | None = None) -> dict[str, object]:
@@ -37,6 +48,7 @@ def project_status(explicit_project: Path | None = None) -> dict[str, object]:
             "artifact_root": str(resolve_project_path(location.root, manifest.artifact_dir)),
         }
     )
+    _register_pointer(location.root, payload)
     return payload
 
 
@@ -56,7 +68,7 @@ def project_init(
         artifact_dir,
         project_name=project_name,
     )
-    return {
+    payload: dict[str, object] = {
         "ok": True,
         "initialized": True,
         "workspace": str(initialized.root),
@@ -66,6 +78,8 @@ def project_init(
         "project_id": str(initialized.manifest.project_id),
         "project_name": initialized.manifest.project_name,
     }
+    _register_pointer(initialized.root, payload)
+    return payload
 
 
 def project_error(error: Exception) -> dict[str, object]:

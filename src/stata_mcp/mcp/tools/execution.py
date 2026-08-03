@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
 import re
+import sqlite3
 import time
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
@@ -25,6 +28,7 @@ from stata_mcp.stata.stata_finder import StataFinder
 from stata_mcp.workspace.discovery import discover_project
 from stata_mcp.workspace.manifest import require_project_manifest
 from stata_mcp.workspace.paths import resolve_project_path
+from stata_mcp.workspace.registry import REGISTRY_UNAVAILABLE_WARNING, ProjectRegistry
 
 from ..schemas import RunSummary, ToolEnvelope, ToolFailure, success
 from ._runtime import MCPRuntime
@@ -232,7 +236,19 @@ def _execute_and_index(
     token: CancellationToken,
 ) -> ExecutionResult:
     result = controller.execute(run_id, request, cancellation=token)
-    write_runs_index(artifact_root, store.list_runs())
+    records = store.list_runs()
+    write_runs_index(artifact_root, records)
+    terminal = next(record for record in records if record.run_id == run_id)
+    try:
+        registry = ProjectRegistry()
+        registry.register_project(terminal.working_directory)
+        registry.update_last_run(terminal.project_id, run_id, terminal.status)
+    except (OSError, sqlite3.Error):
+        logging.warning("Global project pointer registry update failed")
+        result = replace(
+            result,
+            warnings=(*result.warnings, REGISTRY_UNAVAILABLE_WARNING),
+        )
     return result
 
 

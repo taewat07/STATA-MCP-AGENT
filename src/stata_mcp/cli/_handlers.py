@@ -168,6 +168,32 @@ def handle_project(args: Namespace) -> int:
     return 0
 
 
+def handle_projects(args: Namespace) -> int:
+    """List pointer-only project registry entries for humans."""
+    from stata_mcp.workspace.registry import ProjectRegistry
+
+    if args.projects_action != "list":
+        return 2
+    pointers = ProjectRegistry().list_projects()
+    if not pointers:
+        print("No registered Stata projects.")
+        return 0
+
+    print("STATE\tLAST OPENED\tPROJECT\tLAST RUN\tPATH")
+    for pointer in pointers:
+        state = "stale" if pointer.stale else "ready"
+        last_run = (
+            f"{pointer.last_run_status}:{str(pointer.last_run_id)[:8]}"
+            if pointer.last_run_id is not None
+            else "—"
+        )
+        print(
+            f"{state}\t{pointer.last_opened_at.isoformat()}\t"
+            f"{pointer.project_name}\t{last_run}\t{pointer.project_path}"
+        )
+    return 0
+
+
 def _confirm_ado_install(args: Namespace) -> bool:
     """Prompt for confirmation before a CLI ado package installation."""
     source_details = (

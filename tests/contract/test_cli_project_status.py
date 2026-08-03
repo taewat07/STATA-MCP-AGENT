@@ -69,6 +69,29 @@ def test_project_init_reports_invalid_and_duplicate_requests(tmp_path: Path) -> 
 
 
 @pytest.mark.contract
+def test_projects_list_is_human_readable_and_marks_live_pointer(tmp_path: Path) -> None:
+    initialized = run_cli(
+        tmp_path,
+        "project",
+        "init",
+        "--artifact-dir",
+        "analysis/stata",
+        "--name",
+        "Readable Cohort",
+    )
+
+    listed = run_cli(tmp_path, "projects", "list")
+
+    assert initialized.returncode == 0, initialized.stderr
+    assert listed.returncode == 0, listed.stderr
+    assert "Readable Cohort" in listed.stdout
+    assert "ready" in listed.stdout
+    assert str(tmp_path.resolve()) in listed.stdout
+    assert ".do" not in listed.stdout
+    assert ".log" not in listed.stdout
+
+
+@pytest.mark.contract
 def test_central_command_is_warning_only_alias(tmp_path: Path) -> None:
     result = subprocess.run(
         [

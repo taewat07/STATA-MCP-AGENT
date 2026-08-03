@@ -17,6 +17,7 @@ from ._handlers import (
     handle_doctor,
     handle_install,
     handle_project,
+    handle_projects,
     handle_server,
     handle_tool,
     handle_update,
@@ -28,6 +29,7 @@ from ._parsers import (
     add_doctor_parser,
     add_install_parser,
     add_project_parser,
+    add_projects_parser,
     add_server_parser,
     add_tool_parser,
     add_update_parser,
@@ -44,6 +46,7 @@ def main() -> None:
     add_doctor_parser(subparsers)
     add_server_parser(subparsers)
     add_project_parser(subparsers)
+    add_projects_parser(subparsers)
     tool_parser = add_tool_parser(subparsers)
     config_parser = add_config_parser(subparsers)
     add_install_parser(subparsers)
@@ -72,6 +75,9 @@ def main() -> None:
 
     if args.command == "project":
         sys.exit(handle_project(args))
+
+    if args.command == "projects":
+        sys.exit(handle_projects(args))
 
     if args.command == "config":
         exit_code = handle_config(args)

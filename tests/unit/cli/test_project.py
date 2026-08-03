@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -9,6 +10,7 @@ from stata_mcp.cli.project import project_error, project_init, project_status
 from stata_mcp.config.loader import ManifestError
 from stata_mcp.config.model import ProjectManifest
 from stata_mcp.workspace.paths import WorkspacePathError
+from stata_mcp.workspace.registry import ProjectRegistry
 
 
 @pytest.mark.unit
@@ -58,3 +60,22 @@ def test_validation_and_unknown_project_errors() -> None:
     unknown = RuntimeError("unexpected")
     with pytest.raises(RuntimeError, match="unexpected"):
         project_error(unknown)
+
+
+@pytest.mark.unit
+def test_registry_failure_does_not_invalidate_project_initialization(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        ProjectRegistry,
+        "register_project",
+        lambda self, project_root: (_ for _ in ()).throw(sqlite3.OperationalError("locked")),
+    )
+
+    payload = project_init("analysis/stata", explicit_project=tmp_path)
+
+    assert payload["ok"] is True
+    assert payload["initialized"] is True
+    assert payload["registry_warning"] == "Global project registry is temporarily unavailable."
+    assert (tmp_path / ".stata-mcp.toml").is_file()
