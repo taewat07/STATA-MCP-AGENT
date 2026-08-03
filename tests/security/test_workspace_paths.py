@@ -4,6 +4,8 @@ from pathlib import Path
 
 import pytest
 
+from stata_mcp.runs.artifacts import ArtifactLockError, artifact_finalization_lock
+from stata_mcp.runs.store import RunStore
 from stata_mcp.workspace.paths import (
     WorkspacePathError,
     resolve_project_path,
@@ -47,3 +49,29 @@ def test_home_root_and_central_workspace_are_rejected(tmp_path: Path) -> None:
         validate_project_root(Path(home.anchor), home=home)
     with pytest.raises(WorkspacePathError):
         validate_project_root(nested_central, home=home, central_roots=(central,))
+
+
+@pytest.mark.security
+def test_ledger_and_artifact_locks_reject_symlink_escape(tmp_path: Path) -> None:
+    artifact_root = tmp_path / "artifacts"
+    outside = tmp_path / "outside"
+    artifact_root.mkdir()
+    outside.mkdir()
+    (artifact_root / ".stata-mcp").symlink_to(outside, target_is_directory=True)
+
+    with pytest.raises(ValueError, match="escapes"):
+        RunStore(artifact_root)
+    with (
+        pytest.raises(ArtifactLockError, match="escapes"),
+        artifact_finalization_lock(artifact_root, "safe-run", timeout=1),
+    ):
+        pass
+
+
+@pytest.mark.security
+def test_artifact_lock_rejects_unsafe_key(tmp_path: Path) -> None:
+    with (
+        pytest.raises(ArtifactLockError, match="unsafe"),
+        artifact_finalization_lock(tmp_path, "../outside", timeout=1),
+    ):
+        pass

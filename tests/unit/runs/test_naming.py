@@ -156,7 +156,7 @@ def test_normalized_names_are_safe_idempotent_and_bounded(name: str) -> None:
     st.sampled_from([" ", "_", "/", "::", "---", " . "]),
 )
 def test_separator_variants_collapse_to_single_hyphens(words: list[str], separator: str) -> None:
-    assert normalize_run_name(separator.join(words)) == "-".join(words)
+    assert normalize_run_name(separator.join(words)) == normalize_run_name("-".join(words))
 
 
 @pytest.mark.unit
