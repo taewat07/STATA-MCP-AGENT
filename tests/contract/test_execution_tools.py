@@ -64,6 +64,35 @@ async def test_background_run_can_be_cancelled_without_orphan_state(tmp_path: Pa
         stata_command=(sys.executable, str(FAKE_STATA)),
     )
     structured(await server.call_tool("project_init", {"artifact_dir": "analysis/stata"}))
+    plan = structured(
+        await server.call_tool(
+            "plan_prepare",
+            {
+                "draft": {
+                    "analysis_type": "descriptive",
+                    "objective": "Verify cancellable background execution.",
+                    "population": "Synthetic fake-backend observations.",
+                    "outcome": "Execution lifecycle status.",
+                    "variable_mapping": "Fake backend status fields.",
+                    "missing_data_strategy": "No analytical variables.",
+                    "reporting_requirements": "Report terminal status.",
+                    "privacy_limitations": "No patient data.",
+                    "runtime_plan": "Run in background and permit cancellation.",
+                }
+            },
+        )
+    )
+    structured(
+        await server.call_tool(
+            "plan_approve",
+            {
+                "plan_id": plan["data"]["plan_id"],
+                "approved_by": "contract-test",
+                "expected_plan_sha256": plan["data"]["content_sha256"],
+                "approval_statement": "I approve this analysis plan",
+            },
+        )
+    )
     prepared = structured(
         await server.call_tool(
             "run_prepare",
@@ -71,6 +100,8 @@ async def test_background_run_can_be_cancelled_without_orphan_state(tmp_path: Pa
                 "run_name": "cancel-long-quality-check",
                 "dofile_content": "* FAKE:SLEEP=5\ndisplay 1",
                 "intent": "Simple execution cancellation check",
+                "plan_id": plan["data"]["plan_id"],
+                "plan_scope": plan["data"]["scope"],
             },
         )
     )
@@ -118,3 +149,8 @@ async def test_data_inspect_returns_metadata_before_bounded_preview(tmp_path: Pa
     assert inspected["data"]["columns"][0]["missing"] == 1
     assert len(inspected["data"]["preview"]) == 2
     assert inspected["warnings"]
+
+    metadata_only = structured(
+        await server.call_tool("data_inspect", {"data_path": "cohort.csv"})
+    )
+    assert metadata_only["data"]["preview"] == []

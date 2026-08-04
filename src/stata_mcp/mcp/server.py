@@ -10,6 +10,7 @@ from mcp.server.fastmcp import FastMCP
 from pydantic import ValidationError
 
 from stata_mcp.config.loader import ManifestError
+from stata_mcp.planning.model import AnalysisPlanDraft, AnalysisScope, DatasetProfile
 from stata_mcp.runs.artifacts import run_artifact_paths
 from stata_mcp.runs.store import RunStore
 from stata_mcp.security.paths import PathCapability, PathPolicyError, authorize_path
@@ -26,7 +27,6 @@ from .tools.execution import run_control as run_control_impl
 from .tools.execution import run_execute as run_execute_impl
 from .tools.execution import run_prepare as run_prepare_impl
 from .tools.execution import run_status as run_status_impl
-from .tools.planning import AnalysisPlanDraft
 from .tools.planning import plan_approve as plan_approve_impl
 from .tools.planning import plan_prepare as plan_prepare_impl
 from .tools.project import project_init as project_init_impl
@@ -125,17 +125,39 @@ def create_server(
     def plan_prepare(
         draft: AnalysisPlanDraft,
         plan_id: str | None = None,
+        supersedes_plan_id: str | None = None,
+        dataset_profile: DatasetProfile | None = None,
         project_path: str | None = None,
     ) -> ToolEnvelope:
-        return _invoke(lambda: plan_prepare_impl(runtime, draft, plan_id, project_path))
+        return _invoke(
+            lambda: plan_prepare_impl(
+                runtime,
+                draft,
+                plan_id,
+                supersedes_plan_id,
+                dataset_profile,
+                project_path,
+            )
+        )
 
     @server.tool(description="Freeze a ready analysis plan with explicit approval evidence.")
     def plan_approve(
         plan_id: str,
         approved_by: str,
+        expected_plan_sha256: str,
+        approval_statement: str,
         project_path: str | None = None,
     ) -> ToolEnvelope:
-        return _invoke(lambda: plan_approve_impl(runtime, plan_id, approved_by, project_path))
+        return _invoke(
+            lambda: plan_approve_impl(
+                runtime,
+                plan_id,
+                approved_by,
+                expected_plan_sha256,
+                approval_statement,
+                project_path,
+            )
+        )
 
     @server.tool(description="Create an immutable, descriptively named run without executing it.")
     def run_prepare(
@@ -143,6 +165,7 @@ def create_server(
         dofile_content: str,
         intent: str,
         plan_id: str | None = None,
+        plan_scope: AnalysisScope | None = None,
         managed_analysis: bool = False,
         parent_run_id: str | None = None,
         actor_client: str = "mcp-client",
@@ -155,6 +178,7 @@ def create_server(
                 dofile_content,
                 intent,
                 plan_id,
+                plan_scope,
                 managed_analysis,
                 parent_run_id,
                 actor_client,
@@ -241,6 +265,7 @@ def create_server(
         run_name: str = "legacy-stata-execution",
         intent: str = "Legacy Stata do-file execution",
         plan_id: str | None = None,
+        plan_scope: AnalysisScope | None = None,
         timeout_seconds: float | None = None,
         project_path: str | None = None,
     ) -> ToolEnvelope:
@@ -268,6 +293,7 @@ def create_server(
                 source.read_text(encoding="utf-8"),
                 intent,
                 plan_id,
+                plan_scope,
                 False,
                 None,
                 "legacy-stata-do",
@@ -331,6 +357,7 @@ def create_server(
         run_name: str,
         intent: str = "Legacy do-file preparation",
         plan_id: str | None = None,
+        plan_scope: AnalysisScope | None = None,
         project_path: str | None = None,
     ) -> ToolEnvelope:
         return _invoke(
@@ -340,6 +367,7 @@ def create_server(
                 content,
                 intent,
                 plan_id,
+                plan_scope,
                 False,
                 None,
                 "legacy-write-dofile",
@@ -358,6 +386,7 @@ def create_server(
         run_name: str,
         intent: str = "Legacy do-file revision",
         plan_id: str | None = None,
+        plan_scope: AnalysisScope | None = None,
         project_path: str | None = None,
     ) -> ToolEnvelope:
         def operation() -> ToolEnvelope:
@@ -398,6 +427,7 @@ def create_server(
                 combined,
                 intent,
                 plan_id,
+                plan_scope,
                 False,
                 str(parent.run_id),
                 "legacy-append-dofile",

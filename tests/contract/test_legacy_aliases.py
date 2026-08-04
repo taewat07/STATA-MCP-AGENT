@@ -45,6 +45,34 @@ async def test_legacy_aliases_delegate_to_managed_project_contract(tmp_path: Pat
         stata_command=(sys.executable, str(FAKE_STATA)),
     )
     structured(await server.call_tool("project_init", {"artifact_dir": "analysis/stata"}))
+    plan = structured(
+        await server.call_tool(
+            "plan_prepare",
+            {
+                "draft": {
+                    "analysis_type": "descriptive",
+                    "objective": "Verify legacy compatibility aliases.",
+                    "population": "Synthetic contract-test observations.",
+                    "outcome": "Deterministic displayed values.",
+                    "variable_mapping": "Synthetic value field.",
+                    "missing_data_strategy": "No missing values.",
+                    "reporting_requirements": "Confirm generated artifacts.",
+                    "privacy_limitations": "No patient data.",
+                }
+            },
+        )
+    )
+    structured(
+        await server.call_tool(
+            "plan_approve",
+            {
+                "plan_id": plan["data"]["plan_id"],
+                "approved_by": "contract-test",
+                "expected_plan_sha256": plan["data"]["content_sha256"],
+                "approval_statement": "I approve this analysis plan",
+            },
+        )
+    )
 
     executed = structured(
         await server.call_tool(
@@ -68,6 +96,8 @@ async def test_legacy_aliases_delegate_to_managed_project_contract(tmp_path: Pat
                 "original_dofile_path": written["data"]["dofile"],
                 "content": "display 3",
                 "run_name": "legacy-revision-check",
+                "plan_id": plan["data"]["plan_id"],
+                "plan_scope": plan["data"]["scope"],
             },
         )
     )

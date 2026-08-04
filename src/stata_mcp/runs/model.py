@@ -57,6 +57,8 @@ class RunRecord(BaseModel):
     finished_at: datetime | None = None
     parent_run_id: UUID | None = None
     plan_id: UUID | None = None
+    plan_approval_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    plan_scope_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     source_dofile: Path | None = None
     executed_dofile: Path | None = None
     source_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")

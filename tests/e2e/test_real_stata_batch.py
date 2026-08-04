@@ -131,14 +131,16 @@ async def test_safe_path_macros_keep_real_stata_outputs_inside_run(tmp_path: Pat
         await server.call_tool(
             "plan_prepare",
             {
-                "draft": {
-                    "objective": "Verify run-owned Stata output containment.",
-                    "population": "Two synthetic observations created inside the run.",
-                    "outcome": "A synthetic numeric value.",
-                    "estimand": "No inferential estimand; execution-boundary verification only.",
-                    "model_family": "No model; deterministic data-generation check.",
-                    "missing_data_strategy": "No missing values are generated.",
-                }
+                    "draft": {
+                        "analysis_type": "descriptive",
+                        "objective": "Verify run-owned Stata output containment.",
+                        "population": "Two synthetic observations created inside the run.",
+                        "outcome": "A synthetic numeric value.",
+                        "variable_mapping": "Synthetic value variable generated in-run.",
+                        "missing_data_strategy": "No missing values are generated.",
+                        "reporting_requirements": "Verify output containment and provenance.",
+                        "privacy_limitations": "No patient data are used.",
+                    }
             },
         )
     )
@@ -146,7 +148,12 @@ async def test_safe_path_macros_keep_real_stata_outputs_inside_run(tmp_path: Pat
     approved = structured(
         await server.call_tool(
             "plan_approve",
-            {"plan_id": plan_id, "approved_by": "licensed-stata-e2e"},
+            {
+                "plan_id": plan_id,
+                "approved_by": "licensed-stata-e2e",
+                "expected_plan_sha256": plan["data"]["content_sha256"],
+                "approval_statement": "I approve this analysis plan",
+            },
         )
     )
     assert approved["data"]["status"] == "approved"
@@ -161,6 +168,7 @@ async def test_safe_path_macros_keep_real_stata_outputs_inside_run(tmp_path: Pat
                 ),
                 "intent": "Simple run-owned output check",
                 "plan_id": plan_id,
+                "plan_scope": plan["data"]["scope"],
             },
         )
     )

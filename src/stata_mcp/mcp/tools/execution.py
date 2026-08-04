@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import os
 import re
@@ -18,6 +19,7 @@ from stata_mcp.config.model import ProjectManifest
 from stata_mcp.execution.base import CancellationToken, ExecutionRequest, ExecutionResult
 from stata_mcp.execution.batch import BatchBackend
 from stata_mcp.execution.controller import ExecutionController
+from stata_mcp.planning.model import AnalysisScope
 from stata_mcp.runs.artifacts import prepare_run_artifacts, run_artifact_paths
 from stata_mcp.runs.index import write_runs_index
 from stata_mcp.runs.model import RunRecord, RunStatus
@@ -116,6 +118,7 @@ def run_prepare(
     dofile_content: str,
     intent: str,
     plan_id: str | None = None,
+    plan_scope: AnalysisScope | None = None,
     managed_analysis: bool = False,
     parent_run_id: str | None = None,
     actor_client: str = "mcp-client",
@@ -123,7 +126,10 @@ def run_prepare(
 ) -> ToolEnvelope:
     root, artifact_root, manifest = _context(runtime, project_path)
     parsed_plan_id = UUID(plan_id) if plan_id else None
-    requires_plan = _requires_plan(intent, dofile_content, managed_analysis)
+    requires_plan = (
+        _requires_plan(intent, dofile_content, managed_analysis)
+        or parent_run_id is not None
+    )
     identity = create_run_identity(run_name, now=datetime.now(UTC))
     parsed_parent_id = UUID(parent_run_id) if parent_run_id else None
     record = RunRecord(
@@ -177,7 +183,43 @@ def run_prepare(
                 details={"missing_decisions": plan.missing_decisions},
             )
         if plan.status is not PlanStatus.APPROVED:
-            raise ToolFailure("PLAN_REQUIRED", "Approve the ready analysis plan before execution.")
+            code = "PLAN_SUPERSEDED" if plan.status is PlanStatus.SUPERSEDED else "PLAN_REQUIRED"
+            raise ToolFailure(code, "Approve the ready analysis plan before execution.")
+        expected_scope = AnalysisScope.from_draft(plan.draft)
+        if plan_scope is None:
+            raise ToolFailure(
+                "PLAN_SCOPE_REQUIRED",
+                "Declare the intended run scope from the approved analysis plan.",
+                details={"expected_scope": expected_scope.model_dump()},
+            )
+        if plan_scope != expected_scope:
+            mismatched = [
+                field
+                for field in AnalysisScope.model_fields
+                if getattr(plan_scope, field) != getattr(expected_scope, field)
+            ]
+            raise ToolFailure(
+                "PLAN_SCOPE_MISMATCH",
+                "Intended run scope differs from the approved analysis plan.",
+                details={"mismatched_fields": mismatched},
+            )
+        scope_payload = json.dumps(
+            expected_scope.model_dump(),
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode()
+        record = record.model_copy(
+            update={
+                "plan_approval_sha256": plan.approved_sha256,
+                "plan_scope_sha256": hashlib.sha256(scope_payload).hexdigest(),
+            }
+        )
+    elif plan_scope is not None:
+        raise ToolFailure(
+            "INVALID_ARGUMENT",
+            "plan_scope is valid only with an approved plan_id.",
+        )
 
     store = RunStore(artifact_root)
     if parsed_parent_id is not None:
@@ -280,6 +322,24 @@ def run_execute(
             "RUN_NOT_PREPARED",
             f"Run execution requires prepared state; current state is {record.status.value}.",
         )
+    if background and record.plan_id is None:
+        raise ToolFailure(
+            "PLAN_REQUIRED",
+            "Background execution requires an approved runtime plan.",
+        )
+    if record.plan_id is not None:
+        plan = plan_store(runtime, project_path).load(record.plan_id)
+        if plan.status is not PlanStatus.APPROVED or not plan.ready:
+            raise ToolFailure(
+                "PLAN_REQUIRED",
+                "Run plan is no longer approved and executable.",
+            )
+        if background and not plan.draft.runtime_plan:
+            raise ToolFailure(
+                "PLAN_NOT_READY",
+                "Background execution requires a documented runtime plan.",
+                details={"missing_decisions": ["runtime_plan"]},
+            )
     paths = run_artifact_paths(artifact_root, record)
     timeout = timeout_seconds or manifest.execution.timeout_seconds
     request = ExecutionRequest(

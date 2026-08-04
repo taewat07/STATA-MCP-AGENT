@@ -1,0 +1,4 @@
+interface:
+  display_name: "Stata Planner"
+  short_description: "Design and approve strong Stata analysis plans"
+  default_prompt: "Use $stata-planner to inspect this project and dataset, resolve only material statistical decisions one question at a time, and produce a privacy-safe analysis plan for explicit approval without executing Stata."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Stata Analyst"
+  short_description: "Execute approved Stata plans reproducibly"
+  default_prompt: "Use $stata-analyst to execute the approved Stata analysis plan, verify every run and diagnostic, and report traceable project-local artifacts."

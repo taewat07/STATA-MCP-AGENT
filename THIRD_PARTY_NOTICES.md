@@ -14,21 +14,20 @@ Copyright and attribution notices in upstream source files are retained.
 
 ## SPSS-MCP skills
 
-The planned agent-skill workflow is informed by SPSS-MCP's `spss-analyst` and `spss-mcp-guard` skills.
+The agent-skill workflow is informed by SPSS-MCP's `spss-analyst` and `spss-mcp-guard` skills.
 
 - Repository: <https://github.com/Exekiel179/SPSS-MCP>
 - License: MIT
 - Copyright: 2026 SPSS-MCP Contributors
 
-Any adapted material must retain the upstream MIT copyright and permission notice.
+Permission is granted, free of charge, to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies under the MIT License, subject to retaining its copyright and permission notice. The software is provided without warranty.
 
 ## Matt Pocock skills
 
-The planned one-question-at-a-time planning interview is informed by the `grilling` skill.
+The one-question-at-a-time planning interview is informed by the `grilling` skill.
 
 - Repository: <https://github.com/mattpocock/skills>
 - License: MIT
 - Copyright: 2026 Matt Pocock
 
-Any adapted material must retain the upstream MIT copyright and permission notice.
-
+Permission is granted, free of charge, to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies under the MIT License, subject to retaining its copyright and permission notice. The software is provided without warranty.
