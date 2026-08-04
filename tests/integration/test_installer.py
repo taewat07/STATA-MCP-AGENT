@@ -191,6 +191,57 @@ def test_codex_toml_install_preserves_unrelated_configuration(tmp_path: Path) ->
 
 
 @pytest.mark.integration
+def test_selected_codex_install_replaces_old_skill_and_rolls_back_exactly(
+    tmp_path: Path,
+) -> None:
+    codex_config = tmp_path / "codex.toml"
+    codex_config.write_text(
+        '[mcp_servers.stata-mcp]\ncommand = "stata-mcp-central"\n', encoding="utf-8"
+    )
+    untouched_config = tmp_path / "claude.json"
+    untouched_config.write_text('{"mcpServers": {}}\n', encoding="utf-8")
+    old_planner = tmp_path / "codex-skills/stata-planner"
+    old_planner.mkdir(parents=True)
+    (old_planner / "SKILL.md").write_text("old planner\n", encoding="utf-8")
+    original_config = codex_config.read_bytes()
+    specs = (
+        ClientSpec("codex", codex_config, "toml", ("mcp_servers",), tmp_path / "codex-skills"),
+        ClientSpec(
+            "claude-code",
+            untouched_config,
+            "json",
+            ("mcpServers",),
+            tmp_path / "claude-skills",
+        ),
+    )
+    manager = InstallManager(
+        clients=specs,
+        state_root=tmp_path / "state",
+        skills_source=REPOSITORY / "skills",
+        server_command=("new-python", "-m", "stata_mcp.cli", "server"),
+        stata_cli=None,
+    )
+
+    installed = manager.install_selected("codex")
+
+    assert installed.changed is True
+    assert 'command = "new-python"' in codex_config.read_text(encoding="utf-8")
+    assert untouched_config.read_text(encoding="utf-8") == '{"mcpServers": {}}\n'
+    assert not (tmp_path / "claude-skills").exists()
+    assert (old_planner / "SKILL.md").read_bytes() == (
+        REPOSITORY / "skills/stata-planner/SKILL.md"
+    ).read_bytes()
+    assert (tmp_path / "codex-skills/stata-analyst/SKILL.md").is_file()
+
+    rolled_back = manager.rollback()
+
+    assert rolled_back.changed is True
+    assert codex_config.read_bytes() == original_config
+    assert (old_planner / "SKILL.md").read_text(encoding="utf-8") == "old planner\n"
+    assert not (tmp_path / "codex-skills/stata-analyst").exists()
+
+
+@pytest.mark.integration
 def test_doctor_reports_installed_server_skills_and_discovered_stata(tmp_path: Path) -> None:
     stata = tmp_path / "stata-mp"
     stata.write_text("#!/bin/sh\n", encoding="utf-8")

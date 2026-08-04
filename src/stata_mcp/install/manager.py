@@ -103,7 +103,79 @@ class InstallManager:
             )
         return InstallResult(changed=changed, backup_paths=tuple(backups))
 
-    def _preflight_client(self, client: ClientSpec) -> None:
+    def install_selected(self, client_name: str) -> InstallResult:
+        """Explicitly reconcile one client while retaining rollback evidence."""
+        matches = tuple(client for client in self.clients if client.name == client_name)
+        if len(matches) != 1:
+            raise ValueError(f"unsupported client: {client_name}")
+        client = matches[0]
+        self._preflight_client(client, allow_skill_replacement=True)
+        config_existed = client.config_path.is_file()
+        original_config = client.config_path.read_bytes() if config_existed else None
+        skill_backups: dict[str, str] = {}
+        moved_skills: list[tuple[Path, Path]] = []
+        try:
+            for name in SKILL_NAMES:
+                source = self.skills_source / name
+                destination = client.skills_root / name
+                if not destination.exists() or (
+                    destination.is_dir()
+                    and not destination.is_symlink()
+                    and _tree_digest(destination) == _tree_digest(source)
+                ):
+                    continue
+                if destination.is_symlink() or not destination.is_dir():
+                    raise ValueError(f"unsafe skill destination: {destination}")
+                digest = _tree_digest(destination)
+                backup = self.state_root / "backups" / client.name / "skills" / name / digest
+                if not backup.exists():
+                    backup.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copytree(destination, backup)
+                shutil.rmtree(destination)
+                skill_backups[name] = str(backup)
+                moved_skills.append((destination, backup))
+            changed, config_backup, installed_skills, _ = self._install_client(client)
+        except BaseException:
+            if original_config is not None:
+                _atomic_write(client.config_path, original_config)
+            elif not config_existed:
+                client.config_path.unlink(missing_ok=True)
+            for destination, backup in moved_skills:
+                if destination.exists():
+                    shutil.rmtree(destination)
+                shutil.copytree(backup, destination)
+            raise
+        if not changed and not skill_backups:
+            return InstallResult(changed=False, backup_paths=())
+        if config_existed and config_backup is None and original_config is not None:
+            config_backup = self._backup(client, original_config)
+        transaction = {
+            "schema_version": 1,
+            "status": "installed",
+            "clients": [
+                {
+                    "name": client.name,
+                    "config_path": str(client.config_path),
+                    "config_existed": config_existed,
+                    "config_backup": str(config_backup) if config_backup is not None else None,
+                    "skills_root": str(client.skills_root),
+                    "installed_skills": installed_skills,
+                    "skill_backups": skill_backups,
+                }
+            ],
+        }
+        _atomic_write(
+            self.state_root / "current.json",
+            (json.dumps(transaction, ensure_ascii=False, indent=2) + "\n").encode(),
+        )
+        backups = ([config_backup] if config_backup is not None else []) + [
+            Path(path) for path in skill_backups.values()
+        ]
+        return InstallResult(changed=True, backup_paths=tuple(backups))
+
+    def _preflight_client(
+        self, client: ClientSpec, *, allow_skill_replacement: bool = False
+    ) -> None:
         if client.config_path.exists() and not client.config_path.is_file():
             raise ValueError(f"client config must be a file: {client.config_path}")
         content = (
@@ -120,10 +192,14 @@ class InstallManager:
             if not (source / "SKILL.md").is_file():
                 raise FileNotFoundError(f"canonical skill is missing: {source}")
             destination = client.skills_root / name
-            if destination.exists() and (
-                not destination.is_dir()
-                or destination.is_symlink()
-                or _tree_digest(destination) != _tree_digest(source)
+            if (
+                not allow_skill_replacement
+                and destination.exists()
+                and (
+                    not destination.is_dir()
+                    or destination.is_symlink()
+                    or _tree_digest(destination) != _tree_digest(source)
+                )
             ):
                 raise FileExistsError(f"skill destination differs: {destination}")
 
@@ -155,6 +231,14 @@ class InstallManager:
                     shutil.rmtree(destination)
                 elif destination.exists() or destination.is_symlink():
                     destination.unlink()
+            for name, backup_value in item.get("skill_backups", {}).items():
+                if name not in SKILL_NAMES:
+                    raise RuntimeError("invalid skill rollback target")
+                backup = Path(backup_value)
+                destination = skills_root / name
+                if destination.exists():
+                    raise RuntimeError(f"skill rollback destination exists: {destination}")
+                shutil.copytree(backup, destination)
         state["status"] = "rolled_back"
         _atomic_write(
             state_path,
@@ -202,6 +286,13 @@ class InstallManager:
                     and _tree_digest(destination) == _tree_digest(source)
                 ):
                     shutil.rmtree(destination)
+                    changed = True
+            for name, backup_value in item.get("skill_backups", {}).items():
+                if name not in SKILL_NAMES:
+                    raise RuntimeError("invalid skill uninstall target")
+                destination = client.skills_root / name
+                if not destination.exists():
+                    shutil.copytree(Path(backup_value), destination)
                     changed = True
         state["status"] = "uninstalled"
         _atomic_write(

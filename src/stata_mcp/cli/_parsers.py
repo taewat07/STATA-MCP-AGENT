@@ -5,9 +5,10 @@ from __future__ import annotations
 import argparse
 import math
 import sys
+from collections.abc import Callable
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
-from typing import Callable, NoReturn
+from typing import NoReturn
 
 BoolConverter = Callable[[str], bool]
 CONFIG_HELP = (
@@ -416,11 +417,18 @@ def add_config_parser(subparsers: argparse._SubParsersAction) -> argparse.Argume
 def add_install_parser(subparsers: argparse._SubParsersAction) -> argparse.ArgumentParser:
     """Add the install subcommand parser."""
     install_parser = subparsers.add_parser("install", help="Install Stata-MCP to MCP clients")
-    install_parser.add_argument(
+    target = install_parser.add_mutually_exclusive_group()
+    target.add_argument(
         "-a",
         "--all",
         action="store_true",
         help="Install to all supported clients",
+    )
+    target.add_argument(
+        "--client",
+        choices=["codex", "claude-code", "claude-desktop", "gemini", "cursor"],
+        default="codex",
+        help="Install to one client (default: codex)",
     )
     return install_parser
 

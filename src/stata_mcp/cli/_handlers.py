@@ -329,7 +329,10 @@ def handle_install(args: Namespace) -> int:
         stata_cli=discover_stata(),
     )
     action = getattr(args, "command", "install")
-    result = manager.install_all() if action == "install" else getattr(manager, action)()
+    if action == "install":
+        result = manager.install_all() if args.all else manager.install_selected(args.client)
+    else:
+        result = getattr(manager, action)()
     print_cli_result(
         {
             "ok": True,
