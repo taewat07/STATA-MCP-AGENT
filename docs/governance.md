@@ -22,4 +22,6 @@ Maintainers acknowledge private reports within three business days, triage sever
 
 A maintainer releases only from protected `main` after no-Stata CI, available licensed-Stata evidence, documentation, installed-wheel contracts, SBOM, checksums, signatures, and benchmark gates pass. Compatibility claims require recorded evidence.
 
-Tag publication uses GitHub OIDC for keyless Sigstore bundles and TestPyPI trusted publishing; long-lived publishing tokens are not accepted. Repository owners must register the `release` GitHub environment as a TestPyPI trusted publisher before the first `v*` tag. The workflow installs the published version from TestPyPI and repeats the MCP handshake before attaching release assets.
+Tag publication uses GitHub OIDC for keyless Sigstore bundles and publishes verified assets to GitHub Releases. The workflow installs the built wheel in a clean environment and repeats the MCP handshake before attaching the release assets. Releases before 1.0 are marked as prereleases.
+
+TestPyPI publication is deferred until registry distribution becomes a release objective. When enabled, it must use a scoped trusted publisher from the protected `release` environment; long-lived publishing tokens are not accepted.

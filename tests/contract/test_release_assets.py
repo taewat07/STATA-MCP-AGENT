@@ -11,19 +11,20 @@ def test_ci_verifies_built_wheel_installation_lifecycle() -> None:
     assert "uv run python scripts/verify_built_distribution.py" in workflow
 
 
-def test_release_workflow_builds_verifies_signs_and_uses_trusted_publishing() -> None:
+def test_release_workflow_builds_verifies_signs_and_publishes_github_release() -> None:
     workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
     required_contracts = (
         "Build twice and prove reproducibility",
         "verify_installed_contract.py",
         "cyclonedx-py",
         "sigstore sign",
-        "pypa/gh-action-pypi-publish@release/v1",
-        "https://test.pypi.org/simple/",
+        "softprops/action-gh-release@v3",
+        "prerelease: ${{ startsWith(github.ref_name, 'v0.') }}",
         "licensed-stata",
     )
     assert all(contract in workflow for contract in required_contracts)
-    assert "TEST_PYPI_API_TOKEN" not in workflow
+    assert "test.pypi.org" not in workflow
+    assert "gh-action-pypi-publish" not in workflow
 
 
 def test_sanitized_acceptance_evidence_covers_every_required_workflow() -> None:
