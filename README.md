@@ -1,4 +1,4 @@
-# STATA-MCP Repro
+# STATA-MCP
 
 Project-local, reproducible Stata execution for humans and AI agents. Every managed analysis stays beside its source project and produces immutable, readable do-files, logs, results, graphs, and provenance.
 
