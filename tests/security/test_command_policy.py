@@ -29,8 +29,15 @@ def policy(tmp_path: Path) -> CommandPolicy:
     run = artifact / "runs" / "one"
     (project / "data").mkdir(parents=True)
     run.mkdir(parents=True)
+    figures = run / "figures"
+    figures.mkdir()
     (project / "data" / "cohort.dta").touch()
-    return CommandPolicy(project_root=project, artifact_root=artifact, run_root=run)
+    return CommandPolicy(
+        project_root=project,
+        artifact_root=artifact,
+        run_root=run,
+        figures_root=figures,
+    )
 
 
 @pytest.mark.security
@@ -38,7 +45,7 @@ def test_safe_project_read_and_run_owned_write_are_allowed(policy: CommandPolicy
     report = policy.validate(
         'use "data/cohort.dta", clear\n'
         'save "$STATA_MCP_RUN_OUTPUTS/model.dta"\n'
-        'graph export "$STATA_MCP_RUN_OUTPUTS/forest.png", replace\n'
+        'graph export "$STATA_MCP_RUN_FIGURES/forest.png", replace\n'
     )
 
     assert report.allowed is True
@@ -64,6 +71,8 @@ def test_safe_project_read_and_run_owned_write_are_allowed(policy: CommandPolicy
         ('save "unscoped-output.dta"', "WRITE_PATH_DENIED"),
         ("`constructed_command' file", "DYNAMIC_COMMAND"),
         ('save "$UNTRUSTED/output.dta"', "UNRESOLVED_PATH_MACRO"),
+        ('graph export "$STATA_MCP_RUN_OUTPUTS/plot.png"', "WRITE_PATH_DENIED"),
+        ('save "$STATA_MCP_RUN_FIGURES/data.dta"', "WRITE_PATH_DENIED"),
     ],
 )
 def test_safe_policy_fails_closed_on_dangerous_stata(

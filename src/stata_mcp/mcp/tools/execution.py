@@ -77,6 +77,7 @@ def _managed_dofile(
     *,
     project_root: Path,
     outputs_directory: Path,
+    figures_directory: Path,
     log_path: Path,
     smcl_path: Path,
 ) -> str:
@@ -87,6 +88,7 @@ def _managed_dofile(
             "set more off",
             f'global STATA_MCP_PROJECT_ROOT "{_stata_quote(project_root)}"',
             f'global STATA_MCP_RUN_OUTPUTS "{_stata_quote(outputs_directory)}"',
+            f'global STATA_MCP_RUN_FIGURES "{_stata_quote(figures_directory)}"',
             'cd "$STATA_MCP_PROJECT_ROOT"',
             "capture log close _all",
             f'log using "{_stata_quote(log_path)}", text replace name(mcp_text)',
@@ -150,6 +152,7 @@ def run_prepare(
         project_root=root,
         artifact_root=artifact_root,
         run_root=paths.outputs_directory,
+        figures_root=paths.figures_directory,
     ).validate(dofile_content)
     if not policy_report.allowed:
         raise ToolFailure(
@@ -237,6 +240,7 @@ def run_prepare(
         dofile_content,
         project_root=root,
         outputs_directory=paths.outputs_directory,
+        figures_directory=paths.figures_directory,
         log_path=paths.log,
         smcl_path=paths.smcl,
     )

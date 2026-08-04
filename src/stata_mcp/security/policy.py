@@ -18,6 +18,7 @@ QUOTED_PATH_RE = re.compile(r'"([^"]+)"')
 USING_PATH_RE = re.compile(r"\b(?:using|set|save)\s+(?:\"([^\"]+)\"|([^,\s]+))", re.I)
 TRUSTED_PROJECT_MACRO = "$STATA_MCP_PROJECT_ROOT"
 TRUSTED_OUTPUT_MACRO = "$STATA_MCP_RUN_OUTPUTS"
+TRUSTED_FIGURE_MACRO = "$STATA_MCP_RUN_FIGURES"
 
 SHELL_COMMANDS = {"!", "!!", "shell", "sh", "xshell", "xsh", "winexec", "winex", "unixcmd", "unixc"}
 PACKAGE_COMMANDS = {"ssc", "net", "github", "adoupdate", "update", "ado", "uninstall"}
@@ -170,10 +171,18 @@ def _path_argument(command: str, statement: str) -> str | None:
 class CommandPolicy:
     """Validate user-authored code before any run record or file is created."""
 
-    def __init__(self, *, project_root: Path, artifact_root: Path, run_root: Path) -> None:
+    def __init__(
+        self,
+        *,
+        project_root: Path,
+        artifact_root: Path,
+        run_root: Path,
+        figures_root: Path | None = None,
+    ) -> None:
         self.project_root = project_root
         self.artifact_root = artifact_root
         self.run_root = run_root
+        self.figures_root = figures_root
 
     @staticmethod
     def _violation(code: str, line: int, command: str) -> PolicyViolation:
@@ -196,9 +205,25 @@ class CommandPolicy:
             must_exist=True,
         )
 
-    def _authorize_output(self, raw: str) -> None:
+    def _authorize_output(self, raw: str, *, graph: bool) -> None:
         if raw.startswith(f"{TRUSTED_OUTPUT_MACRO}/"):
+            if graph:
+                raise PathPolicyError(
+                    "GRAPH_PATH_TOKEN_REQUIRED",
+                    "Graphs must use the trusted run-figures macro.",
+                    raw,
+                )
             candidate = raw.removeprefix(f"{TRUSTED_OUTPUT_MACRO}/")
+            authorized_root = self.run_root
+        elif raw.startswith(f"{TRUSTED_FIGURE_MACRO}/") and self.figures_root is not None:
+            if not graph:
+                raise PathPolicyError(
+                    "FIGURE_PATH_GRAPH_ONLY",
+                    "The run-figures macro is reserved for graph exports.",
+                    raw,
+                )
+            candidate = raw.removeprefix(f"{TRUSTED_FIGURE_MACRO}/")
+            authorized_root = self.figures_root
         elif "$" in raw or "`" in raw:
             raise PathPolicyError(
                 "UNRESOLVED_PATH_MACRO", "Output path uses an untrusted macro.", raw
@@ -211,12 +236,13 @@ class CommandPolicy:
             )
         else:
             candidate = raw
+            authorized_root = self.run_root
         authorize_path(
             candidate,
             capability=PathCapability.RUN_WRITE,
             project_root=self.project_root,
             artifact_root=self.artifact_root,
-            run_root=self.run_root,
+            run_root=authorized_root,
         )
 
     def validate(self, source: str) -> CommandPolicyReport:
@@ -277,7 +303,7 @@ class CommandPolicy:
                     violations.append(self._violation("WRITE_PATH_REQUIRED", line, command))
                     continue
                 try:
-                    self._authorize_output(path)
+                    self._authorize_output(path, graph=command == "graph")
                 except PathPolicyError as error:
                     code = (
                         "UNRESOLVED_PATH_MACRO"

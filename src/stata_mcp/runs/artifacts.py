@@ -17,6 +17,7 @@ from typing import Literal
 
 from filelock import FileLock, Timeout
 
+from .graphs import GraphArtifactError, validate_graph_file
 from .model import TERMINAL_STATUSES, RunRecord, RunStatus
 from .naming import create_run_identity
 
@@ -131,12 +132,20 @@ def _atomic_write(path: Path, content: bytes) -> None:
         temporary.unlink(missing_ok=True)
 
 
-def _artifact_record(path: Path, run_directory: Path) -> dict[str, object]:
-    return {
-        "path": path.relative_to(run_directory).as_posix(),
+def _artifact_record(
+    path: Path,
+    run_directory: Path,
+    record: RunRecord,
+) -> dict[str, object]:
+    relative = path.relative_to(run_directory).as_posix()
+    payload: dict[str, object] = {
+        "path": relative,
         "size": path.stat().st_size,
         "sha256": sha256_file(path),
     }
+    if relative.startswith("figures/"):
+        payload.update({"kind": "graph", "run_id": str(record.run_id)})
+    return payload
 
 
 def _write_manifest(paths: RunArtifacts, record: RunRecord, files: list[Path]) -> None:
@@ -144,7 +153,7 @@ def _write_manifest(paths: RunArtifacts, record: RunRecord, files: list[Path]) -
         "schema_version": 1,
         "run": json.loads(record.model_dump_json()),
         "artifacts": [
-            _artifact_record(path, paths.run_directory)
+            _artifact_record(path, paths.run_directory, record)
             for path in sorted(files, key=lambda item: item.as_posix())
         ],
     }
@@ -198,6 +207,7 @@ def finalize_run_artifacts(
     smcl_content: str,
     outputs: dict[str, bytes] | None = None,
     include_existing_outputs: bool = False,
+    include_existing_figures: bool = True,
 ) -> RunArtifacts:
     """Write terminal artifacts once, hash them, then seal the public API with a marker."""
     if record.status not in TERMINAL_STATUSES:
@@ -212,9 +222,23 @@ def finalize_run_artifacts(
         if immutable_marker.exists():
             raise ImmutableRunError("completed run directory is immutable")
 
+        generated_files = [paths.dofile]
+        if include_existing_figures:
+            for existing in sorted(paths.figures_directory.rglob("*")):
+                if existing.is_symlink():
+                    raise RunArtifactError("run graph cannot be a symbolic link")
+                if existing.is_file():
+                    resolved = existing.resolve(strict=True)
+                    if not resolved.is_relative_to(paths.figures_directory):
+                        raise RunArtifactError("run graph escapes its figures directory")
+                    try:
+                        validate_graph_file(existing)
+                    except GraphArtifactError as error:
+                        raise RunArtifactError(str(error)) from error
+                    generated_files.append(existing)
         _atomic_write(paths.log, log_content.encode("utf-8"))
         _atomic_write(paths.smcl, smcl_content.encode("utf-8"))
-        generated_files = [paths.dofile, paths.log, paths.smcl]
+        generated_files.extend((paths.log, paths.smcl))
         if include_existing_outputs:
             for existing in sorted(paths.outputs_directory.rglob("*")):
                 if existing.is_symlink():

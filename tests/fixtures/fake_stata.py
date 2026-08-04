@@ -38,6 +38,16 @@ def main() -> int:
             content += f"r({stata_error.group(1)});\n"
         else:
             content += "completed\n"
+        if "FAKE:STRUCTURED_RESULTS" in source:
+            content += (
+                'STATA_MCP_RESULT {"namespace":"r","name":"N","type":"scalar",'
+                '"value":74}\n'
+                'STATA_MCP_RESULT {"namespace":"e","name":"cmd","type":"macro",'
+                '"value":"regress"}\n'
+                'STATA_MCP_RESULT {"namespace":"e","name":"b","type":"matrix",'
+                '"value":[[-0.25,1.5]],"row_names":["outcome"],'
+                '"column_names":["age","_cons"]}\n'
+            )
         secret = re.search(r"FAKE:LOG_SECRET=([^\s]+)", source)
         if secret:
             content += f"token={secret.group(1)}\n"

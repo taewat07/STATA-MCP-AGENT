@@ -27,10 +27,12 @@ from .tools.execution import run_control as run_control_impl
 from .tools.execution import run_execute as run_execute_impl
 from .tools.execution import run_prepare as run_prepare_impl
 from .tools.execution import run_status as run_status_impl
+from .tools.graphs import graph_get as graph_get_impl
 from .tools.planning import plan_approve as plan_approve_impl
 from .tools.planning import plan_prepare as plan_prepare_impl
 from .tools.project import project_init as project_init_impl
 from .tools.project import project_status as project_status_impl
+from .tools.results import results_get as results_get_impl
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +47,8 @@ CANONICAL_TOOLS = (
     "run_control",
     "data_inspect",
     "artifact_read",
+    "results_get",
+    "graph_get",
     "stata_help",
 )
 COMPATIBILITY_ALIASES = {
@@ -243,6 +247,27 @@ def create_server(
     ) -> ToolEnvelope:
         return _invoke(
             lambda: artifact_read_impl(
+                runtime,
+                run_id,
+                relative_path,
+                max_bytes,
+                project_path,
+            )
+        )
+
+    @server.tool(description="Return typed structured results bound to one finalized run.")
+    def results_get(run_id: str, project_path: str | None = None) -> ToolEnvelope:
+        return _invoke(lambda: results_get_impl(runtime, run_id, project_path))
+
+    @server.tool(description="List run graphs or read one bounded, verified graph payload.")
+    def graph_get(
+        run_id: str,
+        relative_path: str | None = None,
+        max_bytes: int = 1_048_576,
+        project_path: str | None = None,
+    ) -> ToolEnvelope:
+        return _invoke(
+            lambda: graph_get_impl(
                 runtime,
                 run_id,
                 relative_path,
