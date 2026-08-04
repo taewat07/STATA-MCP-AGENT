@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "existing-server": {
+      "command": "existing-command",
+      "args": ["serve"]
+    }
+  },
+  "preferences": {
+    "theme": "system"
+  }
+}

@@ -29,6 +29,7 @@ from ._parsers import (
     add_config_parser,
     add_doctor_parser,
     add_install_parser,
+    add_lifecycle_parsers,
     add_migrate_central_parser,
     add_project_parser,
     add_projects_parser,
@@ -53,6 +54,7 @@ def main() -> None:
     tool_parser = add_tool_parser(subparsers)
     config_parser = add_config_parser(subparsers)
     add_install_parser(subparsers)
+    add_lifecycle_parsers(subparsers)
     add_update_parser(subparsers)
     add_verify_parser(subparsers)
 
@@ -92,6 +94,9 @@ def main() -> None:
         sys.exit(exit_code)
 
     if args.command == "install":
+        sys.exit(handle_install(args))
+
+    if args.command in {"repair", "upgrade", "rollback", "uninstall"}:
         sys.exit(handle_install(args))
 
     if args.command == "update":

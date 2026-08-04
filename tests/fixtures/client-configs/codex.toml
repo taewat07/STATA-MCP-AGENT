@@ -1,0 +1,8 @@
+model = "gpt-5"
+
+[mcp_servers.existing-server]
+command = "existing-command"
+args = ["serve"]
+
+[features]
+shell_tool = true

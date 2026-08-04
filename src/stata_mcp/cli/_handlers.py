@@ -52,34 +52,25 @@ def handle_usable() -> int:
 
 def handle_doctor(args: Namespace) -> int:
     """Handle the doctor subcommand."""
-    from ..config import Config
-    from ..utils.doctor import AVAILABLE_CHECKS, format_report_text, run_doctor
+    from pathlib import Path
 
-    if args.checks:
-        invalid_checks = sorted(set(args.checks) - set(AVAILABLE_CHECKS))
-        if invalid_checks:
-            print(
-                "Unknown check name(s): "
-                + ", ".join(invalid_checks)
-                + f". Available checks: {', '.join(AVAILABLE_CHECKS)}",
-                file=sys.stderr,
-            )
-            return 2
+    from ..install.clients import default_client_specs
+    from ..install.discovery import discover_stata
+    from ..install.doctor import run_install_doctor
+    from ..install.skills import canonical_skills_source
 
-    try:
-        config = Config(config_file=getattr(args, "config_file", None))
-    except Exception as error:
-        print(f"Failed to initialize configuration for doctor: {error}", file=sys.stderr)
-        return 1
-
-    report = run_doctor(config, only_checks=args.checks, dry_run=args.dry_run)
-
+    report = run_install_doctor(
+        default_client_specs(Path.home(), sys.platform),
+        canonical_skills_source(),
+        discover_stata(),
+    )
+    payload = report.to_dict()
     if args.output_json:
-        print(report.to_json())
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
-        print(format_report_text(report, verbose=args.verbose))
-
-    return 1 if report.has_failures else 0
+        for check in report.checks:
+            print(f"[{'PASS' if check.ok else 'FAIL'}] {check.name}: {check.detail}")
+    return 0 if report.healthy else 1
 
 
 def handle_tool(args: Namespace) -> int:
@@ -305,69 +296,34 @@ def handle_config(args: Namespace) -> int:
 
 def handle_install(args: Namespace) -> int:
     """Handle the install subcommand."""
-    from ..utils.installer import Installer, colored_stdout
+    from pathlib import Path
 
-    installer = Installer(sys_os=sys.platform)
+    from platformdirs import user_data_path
 
-    client = args.client
-    json_file = args.json_file
-    json_index = args.json_index
+    from ..install.clients import default_client_specs
+    from ..install.discovery import discover_stata
+    from ..install.manager import InstallManager
+    from ..install.skills import canonical_skills_source
 
-    # 1. bare `stata-mcp install` -> equivalent to --all
-    if not args.all and not client and not json_file and not json_index:
-        args.all = True
-
-    # 2. --all wins, ignore everything else
-    if args.all:
-        logging.info("CLI installing MCP config for all clients")
-        with colored_stdout():
-            installer.install_all()
-        return 0
-
-    # 3. --json-index requires --json-file
-    if json_index and not json_file:
-        print("[ERROR]\t--json-index must be used together with --json-file", file=sys.stderr)
-        return 1
-
-    # 4. opencode / codex / hermes have client-specific schemas; ignore custom path
-    if client in {"opencode", "codex", "hermes", "hermes-agent"}:
-        logging.info("CLI installing MCP config for client %s", client)
-        with colored_stdout():
-            if json_file or json_index:
-                print(
-                    f"[WARN]\t--json-file/--json-index are ignored for {client}; "
-                    "using the default config path."
-                )
-            installer.install(client)
-            print(f"[DONE]\tStata-MCP has been installed to {client}.")
-        return 0
-
-    # 5. -c CLIENT (generic-JSON clients)
-    if client:
-        logging.info("CLI installing MCP config for client %s", client)
-        if json_file:
-            key = _parse_json_index(json_index) if json_index else Installer.CLIENT_DEFAULT_KEY[client]
-            with colored_stdout():
-                installer.install_to_json_config(json_file, key=key)
-                print(f"[DONE]\tStata-MCP has been installed to {json_file}.")
-            return 0
-        with colored_stdout():
-            installer.install(client)
-            print(f"[DONE]\tStata-MCP has been installed to {client}.")
-        return 0
-
-    # 6. only --json-file (no -c)
-    logging.info("CLI installing MCP config to %s", json_file)
-    key = _parse_json_index(json_index) if json_index else "mcpServers"
-    with colored_stdout():
-        installer.install_to_json_config(json_file, key=key)
-        print(f"[DONE]\tStata-MCP has been installed to {json_file}.")
+    clients = default_client_specs(Path.home(), sys.platform)
+    manager = InstallManager(
+        clients=clients,
+        state_root=user_data_path("stata-mcp-repro") / "installer",
+        skills_source=canonical_skills_source(),
+        server_command=(sys.executable, "-m", "stata_mcp.cli", "server"),
+        stata_cli=discover_stata(),
+    )
+    action = getattr(args, "command", "install")
+    result = manager.install_all() if action == "install" else getattr(manager, action)()
+    print_cli_result(
+        {
+            "ok": True,
+            "action": action,
+            "changed": result.changed,
+            "backups": [str(path) for path in result.backup_paths],
+        }
+    )
     return 0
-
-
-def _parse_json_index(raw: str) -> "list[str]":
-    """Split a dot-separated nested key path into a list of segments."""
-    return [segment for segment in raw.split(".") if segment]
 
 
 def handle_verify(args: Namespace) -> int:

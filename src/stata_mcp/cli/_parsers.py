@@ -407,33 +407,19 @@ def add_config_parser(subparsers: argparse._SubParsersAction) -> argparse.Argume
 def add_install_parser(subparsers: argparse._SubParsersAction) -> argparse.ArgumentParser:
     """Add the install subcommand parser."""
     install_parser = subparsers.add_parser("install", help="Install Stata-MCP to MCP clients")
-    add_config_argument(install_parser, default=argparse.SUPPRESS)
-    install_parser.add_argument(
-        "-c",
-        "--client",
-        choices=["claude", "cc", "claude-code", "gemini", "cursor", "cline", "codex",
-                 "opencode", "openclaw", "hermes", "hermes-agent"],
-        default=None,
-        help="Target client. Omit -c (and --json-file) to install to all clients.",
-    )
     install_parser.add_argument(
         "-a",
         "--all",
         action="store_true",
         help="Install to all supported clients",
     )
-    install_parser.add_argument(
-        "--json-file",
-        type=str,
-        help="Custom target client config file path",
-    )
-    install_parser.add_argument(
-        "--json-index",
-        type=str,
-        default=None,
-        help="Dot-separated nested key path (e.g. 'mcp.servers'). Only valid with --json-file.",
-    )
     return install_parser
+
+
+def add_lifecycle_parsers(subparsers: argparse._SubParsersAction) -> None:
+    for command in ("repair", "upgrade", "rollback", "uninstall"):
+        parser = subparsers.add_parser(command, help=f"{command.title()} managed MCP and skill installation")
+        parser.add_argument("--all", action="store_true", help="Apply to all supported clients")
 
 
 def add_update_parser(subparsers: argparse._SubParsersAction) -> argparse.ArgumentParser:
