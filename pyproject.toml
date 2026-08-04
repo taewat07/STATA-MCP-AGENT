@@ -66,6 +66,7 @@ dev = [
     "hypothesis>=6.130,<7",
     "httpx>=0.28,<1",
     "mypy>=1.15,<2",
+    "mkdocs-material>=9.6,<10",
     "pytest>=9,<10",
     "pytest-asyncio>=1.2,<2",
     "pytest-cov>=7,<8",

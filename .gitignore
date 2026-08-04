@@ -11,6 +11,7 @@ build/
 dist/
 htmlcov/
 node_modules/
+site/
 uv.lock.tmp
 
 # Stata and research artifacts must never enter source control accidentally.

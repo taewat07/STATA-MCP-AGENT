@@ -23,7 +23,7 @@ Include:
 - expected and observed security boundary;
 - impact and any known workaround.
 
-Remove secrets and personal data from logs before attaching them. Maintainers will coordinate disclosure after validating and fixing the report.
+Remove secrets and personal data from logs before attaching them. Maintainers acknowledge private reports within three business days. Critical findings target a fix or containment within seven days; other validated findings target 30 days. Disclosure follows validation, regression testing, reporter review when practical, and a supported release. These are response targets, not guarantees from unpaid maintainers.
 
 ## Default security boundary
 
@@ -44,7 +44,7 @@ Package installation is not exposed through the ordinary MCP tool surface. A hum
 
 The project root, initialized manifest, local Stata installation, operating-system account, and MCP client configuration are trusted. Dataset contents, requested Stata code, run names, file names, tool arguments, logs, and third-party packages are untrusted inputs.
 
-The server does not upload datasets or artifacts. Future network transports and human interfaces must bind to loopback by default and require authentication before they are considered supported.
+The server does not upload datasets or artifacts. The supported dashboard binds exclusively to `127.0.0.1`, authenticates every API request with a short-lived in-memory bearer token, and emits no-store and browser-hardening headers. VS Code connects to that existing service and cannot launch the MCP server.
 
 ## Important limitations
 
@@ -63,3 +63,5 @@ uv sync --locked --group dev
 uv run pytest -m security -v
 uvx pip-audit
 ```
+
+The full asset, trust-boundary, privileged-operation, and residual-risk analysis is in [docs/security.md](docs/security.md).
