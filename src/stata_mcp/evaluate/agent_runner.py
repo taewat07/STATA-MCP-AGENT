@@ -19,7 +19,7 @@ from .score_it import ScoreModel
 
 class AgentRunner:
     instructions: str = """
-    Answer the following questions as best you can. 
+    Answer the following questions as best you can.
 
     Use the following format:
     Question: the input question you must answer
@@ -44,7 +44,7 @@ class AgentRunner:
         ```
 
         Then, at all of the dofile should contain the global output path.
-        All of the output file should in the path, user will tell you the path, 
+        All of the output file should in the path, user will tell you the path,
         if not, use {default_root -> `~/Downloads/stata_mcp_cwd`} as the global output path.
 
         Important:
@@ -55,7 +55,7 @@ class AgentRunner:
         0. if you are not sure about a command, try to use `help` tools
         1. use `sum2docx` to generate a summary table.
         2. use `outreg2` to save regression table.
-        3. the regression table should saved with formatting `.doc`, `.rtf`, and `.tex` 
+        3. the regression table should saved with formatting `.doc`, `.rtf`, and `.tex`
             (in exploring environment, only tex for easier get the table for LLMs; at final, try to save all)
 
     All the response use English. If user spoke other language, answer with their language.

@@ -1,6 +1,6 @@
 # Fresh-agent skill evaluation
 
-Evaluation date: 2026-08-04  
+Evaluation date: 2026-08-04
 Authorization: explicit user authorization for fresh-agent delegation testing
 
 ## Method
