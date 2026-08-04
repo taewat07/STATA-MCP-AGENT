@@ -262,9 +262,7 @@ def test_survival_placeholders_and_unnamed_methods_never_count_as_resolved() -> 
     )
     assessment = assess_readiness(draft)
     assert assessment.ready is False
-    assert {"time_origin", "delayed_entry", "recurrent_events"} <= set(
-        assessment.missing_decisions
-    )
+    assert {"time_origin", "delayed_entry", "recurrent_events"} <= set(assessment.missing_decisions)
     assert {
         "TIME_ORIGIN_UNDEFINED",
         "IMMORTAL_TIME_RISK",
@@ -294,9 +292,7 @@ def test_survival_placeholders_and_unnamed_methods_never_count_as_resolved() -> 
         ),
     ],
 )
-def test_seeded_high_impact_traps_are_detected(
-    changes: dict[str, str], issue: str
-) -> None:
+def test_seeded_high_impact_traps_are_detected(changes: dict[str, str], issue: str) -> None:
     draft = AnalysisPlanDraft(
         analysis_type=AnalysisKind.MULTIVARIABLE,
         objective="Estimate an adjusted association.",

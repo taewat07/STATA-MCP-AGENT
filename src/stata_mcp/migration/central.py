@@ -296,10 +296,14 @@ def load_migration_plan(
             target_raw = str(_required_value(raw_entry, "target_project", str)).strip()
             artifact_raw = str(_required_value(raw_entry, "artifact_dir", str)).strip()
             if not target_raw or not artifact_raw:
-                raise MigrationPlanError("Every migrated project requires an explicit target and artifact_dir.")
+                raise MigrationPlanError(
+                    "Every migrated project requires an explicit target and artifact_dir."
+                )
             target_project = Path(target_raw).expanduser().resolve(strict=True)
             if not target_project.is_dir() or target_project.is_relative_to(source_root):
-                raise MigrationPlanError("Migration target must be an existing project outside the archive.")
+                raise MigrationPlanError(
+                    "Migration target must be an existing project outside the archive."
+                )
             artifact_dir = ProjectManifest.validate_artifact_dir(artifact_raw)
 
         projects.append(
@@ -308,18 +312,10 @@ def load_migration_plan(
                 source_relative=source_relative,
                 project_name=str(_required_value(raw_entry, "project_name", str)),
                 original_path=Path(str(_required_value(raw_entry, "original_path", str))),
-                source_tree_sha256=str(
-                    _required_value(raw_entry, "source_tree_sha256", str)
-                ),
-                source_file_count=cast(
-                    int, _required_value(raw_entry, "source_file_count", int)
-                ),
-                source_total_bytes=cast(
-                    int, _required_value(raw_entry, "source_total_bytes", int)
-                ),
-                source_run_records=cast(
-                    int, _required_value(raw_entry, "source_run_records", int)
-                ),
+                source_tree_sha256=str(_required_value(raw_entry, "source_tree_sha256", str)),
+                source_file_count=cast(int, _required_value(raw_entry, "source_file_count", int)),
+                source_total_bytes=cast(int, _required_value(raw_entry, "source_total_bytes", int)),
+                source_run_records=cast(int, _required_value(raw_entry, "source_run_records", int)),
                 action=cast(Literal["pending", "migrate", "skip"], action),
                 target_project=target_project,
                 artifact_dir=artifact_dir,
@@ -378,9 +374,7 @@ def _parse_legacy_time(value: object) -> datetime:
 
 
 def _legacy_run_id(migration_id: str, relative: Path, updated_at: datetime) -> UUID:
-    seed = hashlib.sha256(
-        f"{migration_id}\0{relative.as_posix()}".encode()
-    ).digest()
+    seed = hashlib.sha256(f"{migration_id}\0{relative.as_posix()}".encode()).digest()
     return uuid7(now=updated_at, random_bits=int.from_bytes(seed, "big") & ((1 << 74) - 1))
 
 
@@ -401,8 +395,16 @@ def _load_legacy_run(path: Path) -> dict[str, object]:
     except (OSError, json.JSONDecodeError) as error:
         raise MigrationSourceError(f"Legacy run record is unreadable: {path}") from error
     required = {
-        "datasets", "dofile", "logs", "original_name", "results", "return_code",
-        "run_name", "status", "stem", "updated_at",
+        "datasets",
+        "dofile",
+        "logs",
+        "original_name",
+        "results",
+        "return_code",
+        "run_name",
+        "status",
+        "stem",
+        "updated_at",
     }
     if not isinstance(payload, dict) or set(payload) != required:
         raise MigrationSourceError(f"Legacy run record has an unsupported schema: {path}")
@@ -445,9 +447,7 @@ def _convert_legacy_runs(
         terminal_status = (
             RunStatus.COMPLETED if legacy_status == "completed" else RunStatus.INTERRUPTED
         )
-        intent = (
-            f"Imported from legacy central archive; unverified legacy status: {legacy_status}"
-        )
+        intent = f"Imported from legacy central archive; unverified legacy status: {legacy_status}"
         source_hash = _file_sha256(dofile) if dofile else None
         prepared = RunRecord(
             run_id=run_id,
@@ -538,7 +538,9 @@ def apply_migration_plan(plan_path: Path) -> tuple[MigrationResult, ...]:
         copied = unchanged = 0
         source_project = _safe_source_project(plan, mapping)
         for source_file in _owned_files(source_project, project_roots):
-            state = _copy_verified(source_file, source_tree / source_file.relative_to(source_project))
+            state = _copy_verified(
+                source_file, source_tree / source_file.relative_to(source_project)
+            )
             copied += state == "copied"
             unchanged += state == "unchanged"
         verified_hash = _verify_destination(source_project, source_tree, project_roots)

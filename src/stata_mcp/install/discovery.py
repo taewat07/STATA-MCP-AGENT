@@ -23,11 +23,12 @@ def discover_stata(
             return Path(found).resolve()
     candidates: tuple[Path, ...] = ()
     if current == "darwin":
-        candidates = tuple(
-            Path("/Applications").glob("Stata*/Stata*.app/Contents/MacOS/Stata*")
-        )
+        candidates = tuple(Path("/Applications").glob("Stata*/Stata*.app/Contents/MacOS/Stata*"))
     elif current == "win32":
-        roots = (Path(env.get("ProgramFiles", "C:/Program Files")), Path(env.get("ProgramFiles(x86)", "C:/Program Files (x86)")))
+        roots = (
+            Path(env.get("ProgramFiles", "C:/Program Files")),
+            Path(env.get("ProgramFiles(x86)", "C:/Program Files (x86)")),
+        )
         candidates = tuple(path for root in roots for path in root.glob("Stata*/Stata*.exe"))
     elif current.startswith("linux"):
         candidates = tuple(Path("/usr/local").glob("stata*/stata*"))

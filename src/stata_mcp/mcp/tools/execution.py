@@ -127,8 +127,7 @@ def run_prepare(
     root, artifact_root, manifest = _context(runtime, project_path)
     parsed_plan_id = UUID(plan_id) if plan_id else None
     requires_plan = (
-        _requires_plan(intent, dofile_content, managed_analysis)
-        or parent_run_id is not None
+        _requires_plan(intent, dofile_content, managed_analysis) or parent_run_id is not None
     )
     identity = create_run_identity(run_name, now=datetime.now(UTC))
     parsed_parent_id = UUID(parent_run_id) if parent_run_id else None

@@ -150,7 +150,5 @@ async def test_data_inspect_returns_metadata_before_bounded_preview(tmp_path: Pa
     assert len(inspected["data"]["preview"]) == 2
     assert inspected["warnings"]
 
-    metadata_only = structured(
-        await server.call_tool("data_inspect", {"data_path": "cohort.csv"})
-    )
+    metadata_only = structured(await server.call_tool("data_inspect", {"data_path": "cohort.csv"}))
     assert metadata_only["data"]["preview"] == []

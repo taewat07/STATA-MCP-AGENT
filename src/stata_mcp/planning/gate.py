@@ -438,9 +438,7 @@ def next_question(
     priority = QUESTION_PRIORITY.get(readiness.analysis_type, ())
     ordered = (*[item for item in priority if item in missing], *missing)
     unresolved = tuple(
-        decision
-        for decision in dict.fromkeys(ordered)
-        if not inspected_facts.get(decision)
+        decision for decision in dict.fromkeys(ordered) if not inspected_facts.get(decision)
     )
     if not unresolved:
         return None

@@ -136,9 +136,7 @@ async def test_managed_run_requires_ready_approved_plan(tmp_path: Path) -> None:
     assert prepared["ok"] is True
     assert prepared["run"]["status"] == "prepared"
     manifest = json.loads(
-        (Path(prepared["run"]["artifact_dir"]) / "manifest.json").read_text(
-            encoding="utf-8"
-        )
+        (Path(prepared["run"]["artifact_dir"]) / "manifest.json").read_text(encoding="utf-8")
     )
     assert manifest["run"]["plan_approval_sha256"] == approved["data"]["approved_sha256"]
     assert len(manifest["run"]["plan_scope_sha256"]) == 64

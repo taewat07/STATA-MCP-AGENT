@@ -131,16 +131,16 @@ async def test_safe_path_macros_keep_real_stata_outputs_inside_run(tmp_path: Pat
         await server.call_tool(
             "plan_prepare",
             {
-                    "draft": {
-                        "analysis_type": "descriptive",
-                        "objective": "Verify run-owned Stata output containment.",
-                        "population": "Two synthetic observations created inside the run.",
-                        "outcome": "A synthetic numeric value.",
-                        "variable_mapping": "Synthetic value variable generated in-run.",
-                        "missing_data_strategy": "No missing values are generated.",
-                        "reporting_requirements": "Verify output containment and provenance.",
-                        "privacy_limitations": "No patient data are used.",
-                    }
+                "draft": {
+                    "analysis_type": "descriptive",
+                    "objective": "Verify run-owned Stata output containment.",
+                    "population": "Two synthetic observations created inside the run.",
+                    "outcome": "A synthetic numeric value.",
+                    "variable_mapping": "Synthetic value variable generated in-run.",
+                    "missing_data_strategy": "No missing values are generated.",
+                    "reporting_requirements": "Verify output containment and provenance.",
+                    "privacy_limitations": "No patient data are used.",
+                }
             },
         )
     )

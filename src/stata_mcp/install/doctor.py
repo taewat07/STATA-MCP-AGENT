@@ -37,7 +37,10 @@ def run_install_doctor(
     checks.append(
         Check(
             "bundled-skills",
-            all((skills_source / name / "SKILL.md").is_file() for name in ("stata-planner", "stata-analyst")),
+            all(
+                (skills_source / name / "SKILL.md").is_file()
+                for name in ("stata-planner", "stata-analyst")
+            ),
             str(skills_source),
         )
     )
@@ -47,13 +50,18 @@ def run_install_doctor(
         try:
             if client.config_path.is_file():
                 text = client.config_path.read_text(encoding="utf-8")
-                payload = json.loads(text) if client.config_format == "json" else tomlkit.parse(text)
+                payload = (
+                    json.loads(text) if client.config_format == "json" else tomlkit.parse(text)
+                )
                 cursor = payload
                 for key in client.server_key_path:
                     cursor = cursor[key]
                 ok = "stata-mcp" in cursor
         except (OSError, KeyError, TypeError, json.JSONDecodeError, tomlkit.exceptions.ParseError):
             ok = False
-        skills_ok = all((client.skills_root / name / "SKILL.md").is_file() for name in ("stata-planner", "stata-analyst"))
+        skills_ok = all(
+            (client.skills_root / name / "SKILL.md").is_file()
+            for name in ("stata-planner", "stata-analyst")
+        )
         checks.append(Check(f"client:{client.name}", ok and skills_ok, detail))
     return DoctorReport(tuple(checks))

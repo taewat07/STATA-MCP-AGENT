@@ -162,11 +162,7 @@ def test_migration_refuses_destination_collision_without_touching_source(
     plan = load_migration_plan(plan_path, require_decisions=True)
     migration_id = plan.projects[0].migration_id
     collision = (
-        initialized.artifact_root
-        / "legacy-import"
-        / migration_id
-        / "source-tree"
-        / ".project.json"
+        initialized.artifact_root / "legacy-import" / migration_id / "source-tree" / ".project.json"
     )
     collision.parent.mkdir(parents=True)
     collision.write_text("different", encoding="utf-8")

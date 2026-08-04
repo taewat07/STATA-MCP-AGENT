@@ -212,9 +212,10 @@ class InstallManager:
 
     def repair(self) -> InstallResult:
         state_path = self.state_root / "current.json"
-        if not state_path.is_file() or json.loads(
-            state_path.read_text(encoding="utf-8")
-        ).get("status") != "installed":
+        if (
+            not state_path.is_file()
+            or json.loads(state_path.read_text(encoding="utf-8")).get("status") != "installed"
+        ):
             return self.install_all()
         changed = False
         backups: list[Path] = []
@@ -257,9 +258,7 @@ class InstallManager:
                             raise ValueError(f"unsafe skill destination: {destination}")
                     backups.append(skill_backup)
                     shutil.rmtree(destination)
-                temporary_root = Path(
-                    tempfile.mkdtemp(dir=client.skills_root, prefix=f".{name}.")
-                )
+                temporary_root = Path(tempfile.mkdtemp(dir=client.skills_root, prefix=f".{name}."))
                 try:
                     temporary_skill = temporary_root / name
                     shutil.copytree(source, temporary_skill)
@@ -272,9 +271,7 @@ class InstallManager:
     def upgrade(self) -> InstallResult:
         return self.repair()
 
-    def _install_client(
-        self, client: ClientSpec
-    ) -> tuple[bool, Path | None, list[str], bool]:
+    def _install_client(self, client: ClientSpec) -> tuple[bool, Path | None, list[str], bool]:
         config_existed = client.config_path.is_file()
         original = (
             client.config_path.read_bytes()
@@ -326,9 +323,7 @@ class InstallManager:
         return loaded
 
     @staticmethod
-    def _render_config(
-        client: ClientSpec, config: MutableMapping[str, Any]
-    ) -> bytes:
+    def _render_config(client: ClientSpec, config: MutableMapping[str, Any]) -> bytes:
         if client.config_format == "json":
             return (json.dumps(config, ensure_ascii=False, indent=2) + "\n").encode()
         return tomlkit.dumps(config).encode()

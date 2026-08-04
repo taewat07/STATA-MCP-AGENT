@@ -21,10 +21,22 @@ class ClientSpec:
 def default_client_specs(home: Path, platform: str) -> tuple[ClientSpec, ...]:
     """Return deterministic user-level targets without embedding a username."""
     specs = [
-        ClientSpec("codex", home / ".codex/config.toml", "toml", ("mcp_servers",), home / ".codex/skills"),
-        ClientSpec("claude-code", home / ".claude.json", "json", ("mcpServers",), home / ".claude/skills"),
-        ClientSpec("gemini", home / ".gemini/settings.json", "json", ("mcpServers",), home / ".gemini/skills"),
-        ClientSpec("cursor", home / ".cursor/mcp.json", "json", ("mcpServers",), home / ".cursor/skills"),
+        ClientSpec(
+            "codex", home / ".codex/config.toml", "toml", ("mcp_servers",), home / ".codex/skills"
+        ),
+        ClientSpec(
+            "claude-code", home / ".claude.json", "json", ("mcpServers",), home / ".claude/skills"
+        ),
+        ClientSpec(
+            "gemini",
+            home / ".gemini/settings.json",
+            "json",
+            ("mcpServers",),
+            home / ".gemini/skills",
+        ),
+        ClientSpec(
+            "cursor", home / ".cursor/mcp.json", "json", ("mcpServers",), home / ".cursor/skills"
+        ),
     ]
     if platform == "darwin":
         specs.append(
