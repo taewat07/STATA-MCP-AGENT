@@ -23,6 +23,7 @@ nav:
   - Security: security.md
   - Migration: migration.md
   - Governance: governance.md
+  - Compatibility: compatibility.md
   - Decisions:
       - Project-local storage: adr/0001-project-local-storage.md
       - Hybrid execution: adr/0002-hybrid-execution.md

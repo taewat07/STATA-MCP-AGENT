@@ -1,0 +1,113 @@
+name: Verified release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  build-sign-test:
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.11"
+      - run: uv sync --locked --group dev
+      - name: Require tag to match package version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          package_version="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          test "$GITHUB_REF_NAME" = "v$package_version"
+      - name: Verify source gates
+        run: |
+          uv run ruff format --check .
+          uv run ruff check .
+          uv run mypy src
+          uv run pytest -m "not stata" --cov=stata_mcp
+          uv run mkdocs build --strict
+          uv run python scripts/check_docs_links.py
+      - name: Build twice and prove reproducibility
+        run: |
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          mkdir dist-a dist-b release
+          uv build --out-dir dist-a
+          uv build --out-dir dist-b
+          diff <(cd dist-a && sha256sum *) <(cd dist-b && sha256sum *)
+          cp dist-a/* release/
+          cp LICENSE THIRD_PARTY_NOTICES.md release/
+      - name: Verify installed wheel MCP contract
+        run: |
+          python -m venv /tmp/stata-mcp-wheel-test
+          /tmp/stata-mcp-wheel-test/bin/pip install release/*.whl
+          cp scripts/verify_installed_contract.py /tmp/verify-installed.py
+          cd /tmp
+          /tmp/stata-mcp-wheel-test/bin/python verify-installed.py
+      - name: Generate SBOM and checksums
+        run: |
+          uvx --from cyclonedx-bom cyclonedx-py environment /tmp/stata-mcp-wheel-test/bin/python --pyproject pyproject.toml --output-reproducible --output-format JSON --output-file release/sbom.cdx.json
+          cd release
+          sha256sum *.whl *.tar.gz sbom.cdx.json LICENSE THIRD_PARTY_NOTICES.md > SHA256SUMS
+      - name: Sign artifacts with GitHub OIDC
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          uvx sigstore sign --bundle release/wheel.sigstore.json release/*.whl
+          uvx sigstore sign --bundle release/sdist.sigstore.json release/*.tar.gz
+          uvx sigstore sign --bundle release/sbom.sigstore.json release/sbom.cdx.json
+          uvx sigstore sign --bundle release/checksums.sigstore.json release/SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: verified-release
+          path: release/
+      - name: Publish tag to TestPyPI with trusted publishing
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          packages-dir: dist-a/
+      - name: Install published TestPyPI package
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          python -m venv /tmp/stata-mcp-testpypi
+          /tmp/stata-mcp-testpypi/bin/pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ "stata-mcp-repro==${GITHUB_REF_NAME#v}"
+          cd /tmp
+          /tmp/stata-mcp-testpypi/bin/python verify-installed.py
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          files: release/*
+
+  licensed-stata:
+    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: [self-hosted, stata, macos, stata17]
+            evidence: stata17-macos
+          - runner: [self-hosted, stata, macos, stata18]
+            evidence: stata18-macos
+          - runner: [self-hosted, stata, macos, stata19]
+            evidence: stata19-macos
+          - runner: [self-hosted, stata, macos, statanow]
+            evidence: statanow-macos
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.11"
+      - run: uv sync --locked --group dev
+      - run: uv run pytest -m stata -v
+      - run: uv run python benchmarks/run.py --require-stata --output "benchmarks/results/${{ matrix.evidence }}.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.evidence }}
+          path: benchmarks/results/${{ matrix.evidence }}.json

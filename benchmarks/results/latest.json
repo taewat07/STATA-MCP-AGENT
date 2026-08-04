@@ -1,0 +1,80 @@
+{
+  "environment": {
+    "architecture": "arm64",
+    "os": "Darwin",
+    "python": "3.11.15",
+    "stata_available": true
+  },
+  "generated_at": "2026-08-04T03:20:02.101451+00:00",
+  "results": [
+    {
+      "completed": true,
+      "description": "Inspect sanitized cohort metadata and bounded rows",
+      "elapsed_seconds": 0.0034,
+      "error_code": null,
+      "id": "data-inspection",
+      "provenance_complete": true,
+      "requires_stata": false,
+      "tool_errors": 0
+    },
+    {
+      "completed": true,
+      "description": "Preserve terminal evidence after an invalid Stata command",
+      "elapsed_seconds": 0.0271,
+      "error_code": null,
+      "id": "failure-recovery",
+      "provenance_complete": true,
+      "requires_stata": true,
+      "tool_errors": 0
+    },
+    {
+      "completed": true,
+      "description": "Export run-owned PNG with manifest binding",
+      "elapsed_seconds": 1.2233,
+      "error_code": null,
+      "id": "graph",
+      "provenance_complete": true,
+      "requires_stata": true,
+      "tool_errors": 0
+    },
+    {
+      "completed": true,
+      "description": "Fit linear regression on bundled Stata auto data",
+      "elapsed_seconds": 0.0922,
+      "error_code": null,
+      "id": "regression",
+      "provenance_complete": true,
+      "requires_stata": true,
+      "tool_errors": 0
+    },
+    {
+      "completed": true,
+      "description": "Create completed child run linked to terminal parent",
+      "elapsed_seconds": 0.0545,
+      "error_code": null,
+      "id": "rerun-lineage",
+      "provenance_complete": true,
+      "requires_stata": true,
+      "tool_errors": 0
+    },
+    {
+      "completed": true,
+      "description": "Fit Cox model on generated synthetic survival data",
+      "elapsed_seconds": 0.0757,
+      "error_code": null,
+      "id": "survival",
+      "provenance_complete": true,
+      "requires_stata": true,
+      "tool_errors": 0
+    }
+  ],
+  "schema_version": 1,
+  "summary": {
+    "applicable": 6,
+    "completed": 6,
+    "completion_rate": 1.0,
+    "provenance_complete": 6,
+    "tasks": 6,
+    "tool_errors": 0
+  }
+}

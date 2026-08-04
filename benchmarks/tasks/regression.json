@@ -1,0 +1,1 @@
+{"id":"regression","description":"Fit linear regression on bundled Stata auto data","requires_stata":true}

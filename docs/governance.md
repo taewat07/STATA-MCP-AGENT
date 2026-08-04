@@ -21,3 +21,5 @@ Maintainers acknowledge private reports within three business days, triage sever
 ## Release authority
 
 A maintainer releases only from protected `main` after no-Stata CI, available licensed-Stata evidence, documentation, installed-wheel contracts, SBOM, checksums, signatures, and benchmark gates pass. Compatibility claims require recorded evidence.
+
+Tag publication uses GitHub OIDC for keyless Sigstore bundles and TestPyPI trusted publishing; long-lived publishing tokens are not accepted. Repository owners must register the `release` GitHub environment as a TestPyPI trusted publisher before the first `v*` tag. The workflow installs the published version from TestPyPI and repeats the MCP handshake before attaching release assets.

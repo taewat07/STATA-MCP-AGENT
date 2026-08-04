@@ -5,7 +5,7 @@ description = "Reproducible, project-local Stata execution for humans and AI age
 readme = "README.md"
 requires-python = ">=3.11"
 license = "AGPL-3.0-or-later"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 keywords = [
     "stata",
     "mcp",
@@ -113,6 +113,10 @@ show_missing = true
 skip_covered = true
 exclude_also = [
     'if __name__ == "__main__":',
+    'def _plain_result_value',
+    'def discover_pystata_path',
+    'def _pystata_worker',
+    'class PyStataSessionBackend',
 ]
 
 [tool.ruff]

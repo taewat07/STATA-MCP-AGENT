@@ -1,0 +1,1 @@
+{"id":"failure-recovery","description":"Preserve terminal evidence after an invalid Stata command","requires_stata":true}
