@@ -14,6 +14,7 @@ import sys
 
 from ._handlers import (
     handle_config,
+    handle_dashboard,
     handle_doctor,
     handle_install,
     handle_migrate_central,
@@ -27,6 +28,7 @@ from ._handlers import (
 )
 from ._parsers import (
     add_config_parser,
+    add_dashboard_parser,
     add_doctor_parser,
     add_install_parser,
     add_lifecycle_parsers,
@@ -48,6 +50,7 @@ def main() -> None:
 
     add_doctor_parser(subparsers)
     add_server_parser(subparsers)
+    add_dashboard_parser(subparsers)
     add_project_parser(subparsers)
     add_projects_parser(subparsers)
     add_migrate_central_parser(subparsers)
@@ -83,6 +86,9 @@ def main() -> None:
 
     if args.command == "projects":
         sys.exit(handle_projects(args))
+
+    if args.command == "dashboard":
+        sys.exit(handle_dashboard(args))
 
     if args.command == "migrate-central":
         sys.exit(handle_migrate_central(args))

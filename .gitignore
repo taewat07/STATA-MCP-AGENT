@@ -10,6 +10,7 @@ __pycache__/
 build/
 dist/
 htmlcov/
+node_modules/
 uv.lock.tmp
 
 # Stata and research artifacts must never enter source control accidentally.
@@ -19,4 +20,3 @@ uv.lock.tmp
 *.smcl
 *.stswp
 stata.lic
-

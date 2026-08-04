@@ -1611,12 +1611,15 @@ dependencies = [
     { name = "pydantic" },
     { name = "pyreadstat" },
     { name = "requests" },
+    { name = "starlette" },
     { name = "tomli-w" },
     { name = "tomlkit" },
+    { name = "uvicorn" },
 ]
 
 [package.dev-dependencies]
 dev = [
+    { name = "httpx" },
     { name = "hypothesis" },
     { name = "mypy" },
     { name = "pytest" },
@@ -1637,12 +1640,15 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.10,<3" },
     { name = "pyreadstat", specifier = ">=1.2,<2" },
     { name = "requests", specifier = ">=2.32,<3" },
+    { name = "starlette", specifier = ">=0.41,<2" },
     { name = "tomli-w", specifier = ">=1.2,<2" },
     { name = "tomlkit", specifier = ">=0.13,<1" },
+    { name = "uvicorn", specifier = ">=0.34,<1" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "httpx", specifier = ">=0.28,<1" },
     { name = "hypothesis", specifier = ">=6.130,<7" },
     { name = "mypy", specifier = ">=1.15,<2" },
     { name = "pytest", specifier = ">=9,<10" },

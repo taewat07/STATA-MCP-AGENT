@@ -35,8 +35,10 @@ dependencies = [
     "pydantic>=2.10,<3",
     "pyreadstat>=1.2,<2",
     "requests>=2.32,<3",
+    "starlette>=0.41,<2",
     "tomlkit>=0.13,<1",
     "tomli-w>=1.2,<2",
+    "uvicorn>=0.34,<1",
 ]
 
 [[project.authors]]
@@ -62,6 +64,7 @@ module-name = "stata_mcp"
 [dependency-groups]
 dev = [
     "hypothesis>=6.130,<7",
+    "httpx>=0.28,<1",
     "mypy>=1.15,<2",
     "pytest>=9,<10",
     "pytest-asyncio>=1.2,<2",

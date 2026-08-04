@@ -179,6 +179,15 @@ def add_projects_parser(subparsers: argparse._SubParsersAction) -> argparse.Argu
     return projects_parser
 
 
+def add_dashboard_parser(subparsers: argparse._SubParsersAction) -> argparse.ArgumentParser:
+    """Add the loopback-only shared human interface command."""
+    parser = subparsers.add_parser("dashboard", help="Start local STATA-MCP run dashboard")
+    parser.add_argument("--project", type=Path, default=Path.cwd())
+    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--token-ttl-minutes", type=int, default=30)
+    return parser
+
+
 def add_migrate_central_parser(
     subparsers: argparse._SubParsersAction,
 ) -> argparse.ArgumentParser:

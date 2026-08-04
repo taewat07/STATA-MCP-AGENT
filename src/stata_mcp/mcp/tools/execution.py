@@ -125,6 +125,8 @@ def run_prepare(
     parent_run_id: str | None = None,
     actor_client: str = "mcp-client",
     project_path: str | None = None,
+    *,
+    actor_type: Literal["human", "agent"] = "agent",
 ) -> ToolEnvelope:
     root, artifact_root, manifest = _context(runtime, project_path)
     parsed_plan_id = UUID(plan_id) if plan_id else None
@@ -138,7 +140,7 @@ def run_prepare(
         project_id=manifest.project_id,
         run_name=identity.run_name,
         stem=identity.stem,
-        actor_type="agent",
+        actor_type=actor_type,
         actor_client=actor_client,
         intent_snapshot=intent,
         working_directory=root,

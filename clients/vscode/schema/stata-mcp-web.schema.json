@@ -1,0 +1,657 @@
+{
+  "$defs": {
+    "AnalysisKind": {
+      "enum": [
+        "auto",
+        "descriptive",
+        "multivariable",
+        "survival",
+        "causal",
+        "prediction",
+        "longitudinal"
+      ],
+      "title": "AnalysisKind",
+      "type": "string"
+    },
+    "AnalysisScope": {
+      "additionalProperties": false,
+      "description": "Declared material scope that every planned run must match exactly.",
+      "properties": {
+        "analysis_type": {
+          "$ref": "#/$defs/AnalysisKind"
+        },
+        "assumptions_and_diagnostics": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Assumptions And Diagnostics"
+        },
+        "calibration_and_discrimination": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Calibration And Discrimination"
+        },
+        "causal_structure": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Causal Structure"
+        },
+        "censoring": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Censoring"
+        },
+        "clustering": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Clustering"
+        },
+        "comparator": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Comparator"
+        },
+        "competing_risks": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Competing Risks"
+        },
+        "covariate_strategy": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Covariate Strategy"
+        },
+        "delayed_entry": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Delayed Entry"
+        },
+        "effect_measure": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Effect Measure"
+        },
+        "eligibility": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Eligibility"
+        },
+        "estimand": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Estimand"
+        },
+        "events_and_sample_size": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Events And Sample Size"
+        },
+        "exposure_or_intervention": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Exposure Or Intervention"
+        },
+        "missing_data_strategy": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Missing Data Strategy"
+        },
+        "model_family": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Model Family"
+        },
+        "multiplicity_policy": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Multiplicity Policy"
+        },
+        "objective": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Objective"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Outcome"
+        },
+        "population": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Population"
+        },
+        "recurrent_events": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recurrent Events"
+        },
+        "repeated_measures": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Repeated Measures"
+        },
+        "sensitivity_analyses": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sensitivity Analyses"
+        },
+        "time_horizon": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Time Horizon"
+        },
+        "time_origin": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Time Origin"
+        },
+        "validation_strategy": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Validation Strategy"
+        },
+        "variable_mapping": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Variable Mapping"
+        },
+        "variable_timing": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Variable Timing"
+        }
+      },
+      "required": [
+        "analysis_type",
+        "objective",
+        "population",
+        "eligibility",
+        "outcome",
+        "time_horizon",
+        "estimand",
+        "effect_measure",
+        "exposure_or_intervention",
+        "comparator",
+        "variable_mapping",
+        "variable_timing",
+        "missing_data_strategy",
+        "model_family",
+        "covariate_strategy",
+        "assumptions_and_diagnostics",
+        "sensitivity_analyses",
+        "multiplicity_policy",
+        "clustering",
+        "repeated_measures",
+        "time_origin",
+        "censoring",
+        "competing_risks",
+        "delayed_entry",
+        "recurrent_events",
+        "causal_structure",
+        "events_and_sample_size",
+        "validation_strategy",
+        "calibration_and_discrimination"
+      ],
+      "title": "AnalysisScope",
+      "type": "object"
+    },
+    "DataPreviewRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "data_path": {
+          "maxLength": 4096,
+          "minLength": 1,
+          "title": "Data Path",
+          "type": "string"
+        },
+        "preview_rows": {
+          "default": 10,
+          "maximum": 20,
+          "minimum": 0,
+          "title": "Preview Rows",
+          "type": "integer"
+        },
+        "variables": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Variables"
+        }
+      },
+      "required": [
+        "data_path"
+      ],
+      "title": "DataPreviewRequest",
+      "type": "object"
+    },
+    "FileView": {
+      "additionalProperties": false,
+      "properties": {
+        "relative_path": {
+          "title": "Relative Path",
+          "type": "string"
+        },
+        "size": {
+          "title": "Size",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "relative_path",
+        "size"
+      ],
+      "title": "FileView",
+      "type": "object"
+    },
+    "RunCreateRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "background": {
+          "default": true,
+          "title": "Background",
+          "type": "boolean"
+        },
+        "dofile_content": {
+          "maxLength": 2000000,
+          "minLength": 1,
+          "title": "Dofile Content",
+          "type": "string"
+        },
+        "execute": {
+          "default": false,
+          "title": "Execute",
+          "type": "boolean"
+        },
+        "intent": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Intent",
+          "type": "string"
+        },
+        "managed_analysis": {
+          "default": false,
+          "title": "Managed Analysis",
+          "type": "boolean"
+        },
+        "parent_run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Run Id"
+        },
+        "plan_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Plan Id"
+        },
+        "plan_scope": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AnalysisScope"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "run_name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Run Name",
+          "type": "string"
+        },
+        "timeout_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 86400,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Timeout Seconds"
+        }
+      },
+      "required": [
+        "run_name",
+        "dofile_content",
+        "intent"
+      ],
+      "title": "RunCreateRequest",
+      "type": "object"
+    },
+    "RunView": {
+      "additionalProperties": false,
+      "properties": {
+        "actor_client": {
+          "title": "Actor Client",
+          "type": "string"
+        },
+        "actor_type": {
+          "title": "Actor Type",
+          "type": "string"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Finished At"
+        },
+        "intent_snapshot": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Intent Snapshot"
+        },
+        "parent_run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parent Run Id"
+        },
+        "plan_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Plan Id"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "run_name": {
+          "title": "Run Name",
+          "type": "string"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Started At"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "stem": {
+          "title": "Stem",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "project_id",
+        "run_name",
+        "stem",
+        "status",
+        "actor_type",
+        "actor_client",
+        "intent_snapshot",
+        "created_at",
+        "started_at",
+        "finished_at",
+        "parent_run_id",
+        "plan_id"
+      ],
+      "title": "RunView",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Schema aggregator; runtime responses retain MCP ToolEnvelope shape.",
+  "properties": {
+    "create_run": {
+      "$ref": "#/$defs/RunCreateRequest"
+    },
+    "data_preview": {
+      "$ref": "#/$defs/DataPreviewRequest"
+    },
+    "envelope": {
+      "additionalProperties": true,
+      "title": "Envelope",
+      "type": "object"
+    },
+    "file": {
+      "$ref": "#/$defs/FileView"
+    },
+    "run": {
+      "$ref": "#/$defs/RunView"
+    }
+  },
+  "required": [
+    "create_run",
+    "data_preview",
+    "run",
+    "file",
+    "envelope"
+  ],
+  "title": "WebContract",
+  "type": "object"
+}

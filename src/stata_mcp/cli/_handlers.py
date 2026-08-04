@@ -185,6 +185,21 @@ def handle_projects(args: Namespace) -> int:
     return 0
 
 
+def handle_dashboard(args: Namespace) -> int:
+    """Start the authenticated loopback dashboard without owning MCP lifecycle."""
+    from stata_mcp.web.server import DashboardConfig, serve_dashboard
+
+    try:
+        serve_dashboard(
+            args.project,
+            DashboardConfig(port=args.port, token_ttl_minutes=args.token_ttl_minutes),
+        )
+    except (OSError, ValueError) as error:
+        print(f"Dashboard failed: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def handle_migrate_central(args: Namespace) -> int:
     """Inventory or apply reviewed copy-first legacy migrations."""
     from pathlib import Path
