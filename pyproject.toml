@@ -3,7 +3,7 @@ name = "stata-mcp-repro"
 version = "0.1.0"
 description = "Reproducible, project-local Stata execution for humans and AI agents"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.14"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 keywords = [
@@ -54,12 +54,17 @@ Issues = "https://github.com/taewat07/STATA-MCP-AGENT/issues"
 Source = "https://github.com/taewat07/STATA-MCP-AGENT"
 
 [build-system]
-requires = ["uv-build>=0.9,<1"]
-build-backend = "uv_build"
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
 
-[tool.uv.build-backend]
-module-root = "src"
-module-name = "stata_mcp"
+[tool.hatch.build.targets.sdist]
+include = ["src/stata_mcp", "skills"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/stata_mcp"]
+
+[tool.hatch.build.targets.wheel.force-include]
+skills = "stata_mcp/_skills"
 
 [dependency-groups]
 dev = [

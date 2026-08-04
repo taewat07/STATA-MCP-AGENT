@@ -36,6 +36,12 @@ stata-mcp uninstall --all
 
 `doctor` is read-only. `repair` restores owned entries. `upgrade` performs transactional reconciliation. `rollback` restores exact pre-install configuration. `uninstall` removes only owned entries and unchanged skill copies. None inspects, moves, deletes, or rewrites project data or run artifacts. Restart the client after lifecycle changes.
 
+After `stata-mcp uninstall --all`, remove the Python command itself with:
+
+```console
+uv tool uninstall stata-mcp-repro
+```
+
 ## Initialize a research project
 
 Installation creates no workspace. From the original project:

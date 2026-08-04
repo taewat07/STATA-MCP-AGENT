@@ -32,3 +32,4 @@ jobs:
       - run: uv run python scripts/check_docs_links.py
       - run: uv run python benchmarks/run.py --no-stata --output /tmp/stata-mcp-benchmark.json
       - run: uv build
+      - run: uv run python scripts/verify_built_distribution.py

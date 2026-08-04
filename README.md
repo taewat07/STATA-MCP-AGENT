@@ -22,7 +22,9 @@ Core guarantees:
 Prerequisites: Python 3.11–3.13, a separately licensed Stata installation, and [uv](https://docs.astral.sh/uv/).
 
 ```console
-uv tool install stata-mcp-repro
+git clone https://github.com/taewat07/STATA-MCP-AGENT.git
+cd STATA-MCP-AGENT
+uv tool install .
 stata-mcp install --all
 cd "/path/to/research-project"
 stata-mcp project init --artifact-dir "analysis/stata" --name "Readable study name"

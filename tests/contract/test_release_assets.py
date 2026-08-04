@@ -6,6 +6,11 @@ from pathlib import Path
 ROOT = Path(__file__).parents[2]
 
 
+def test_ci_verifies_built_wheel_installation_lifecycle() -> None:
+    workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    assert "uv run python scripts/verify_built_distribution.py" in workflow
+
+
 def test_release_workflow_builds_verifies_signs_and_uses_trusted_publishing() -> None:
     workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
     required_contracts = (
