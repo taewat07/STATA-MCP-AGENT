@@ -23,6 +23,15 @@ POLL_SECONDS = 0.05
 TERMINATION_GRACE_SECONDS = 0.5
 
 
+def _signal_posix_process_group(pid: int, signal_name: str) -> None:
+    """Signal a POSIX process group without exposing POSIX-only APIs to Windows typing."""
+    killpg = getattr(os, "killpg", None)
+    group_signal = getattr(signal, signal_name, None)
+    if killpg is None or group_signal is None:  # pragma: no cover - guarded by os.name
+        raise RuntimeError("POSIX process-group signaling is unavailable")
+    killpg(pid, group_signal)
+
+
 class BatchBackend:
     """Launch Stata in a fresh process group and capture durable output files."""
 
@@ -47,7 +56,7 @@ class BatchBackend:
             return
         if os.name == "posix":
             try:
-                os.killpg(process.pid, signal.SIGTERM)
+                _signal_posix_process_group(process.pid, "SIGTERM")
             except ProcessLookupError:
                 return
         else:  # pragma: no cover - exercised by Windows CI
@@ -66,7 +75,7 @@ class BatchBackend:
         except subprocess.TimeoutExpired:
             if os.name == "posix":
                 with suppress(ProcessLookupError):
-                    os.killpg(process.pid, signal.SIGKILL)
+                    _signal_posix_process_group(process.pid, "SIGKILL")
             else:  # pragma: no cover - taskkill fallback
                 process.kill()
             process.wait(timeout=TERMINATION_GRACE_SECONDS)
