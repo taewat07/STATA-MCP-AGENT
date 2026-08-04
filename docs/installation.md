@@ -9,8 +9,8 @@
 Until the first package release, install the reviewed source checkout:
 
 ```console
-git clone https://github.com/t-hansrivijit/stata-mcp-repro.git
-cd stata-mcp-repro
+git clone https://github.com/taewat07/STATA-MCP-AGENT.git
+cd STATA-MCP-AGENT
 uv tool install .
 ```
 

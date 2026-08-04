@@ -13,7 +13,7 @@ Security fixes are released on the latest supported patch version. Upgrade befor
 
 ## Report a vulnerability
 
-Use the repository's private [GitHub security advisory form](https://github.com/t-hansrivijit/stata-mcp-repro/security/advisories/new). Do not disclose exploitable details, credentials, patient data, licensed Stata files, or private datasets in a public issue.
+Use the repository's private [GitHub security advisory form](https://github.com/taewat07/STATA-MCP-AGENT/security/advisories/new). Do not disclose exploitable details, credentials, patient data, licensed Stata files, or private datasets in a public issue.
 
 Include:
 

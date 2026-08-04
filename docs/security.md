@@ -25,4 +25,4 @@ Stata is proprietary and not sandboxed. Command filtering is defense in depth, n
 
 Use a least-privilege OS account, encrypted storage, synthetic test data, reviewed dependencies, and institutional controls appropriate to the dataset. Never place credentials or patient rows in prompts, run names, plan notes, issues, or pull requests.
 
-Vulnerability reporting and response commitments are in the repository [security policy](https://github.com/t-hansrivijit/stata-mcp-repro/blob/main/SECURITY.md).
+Vulnerability reporting and response commitments are in the repository [security policy](https://github.com/taewat07/STATA-MCP-AGENT/blob/main/SECURITY.md).

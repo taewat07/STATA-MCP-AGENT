@@ -8,7 +8,7 @@ Deprecations last two minor releases. Release N announces replacement and machin
 
 ## RFCs and decisions
 
-Changes to architecture, compatibility, security, storage, lifecycle, planning, or platform support require an RFC issue with evidence, one recommended design, migration, security analysis, and acceptance tests. Accepted decisions are recorded as architecture decision records. See the [contribution contract](https://github.com/t-hansrivijit/stata-mcp-repro/blob/main/CONTRIBUTING.md).
+Changes to architecture, compatibility, security, storage, lifecycle, planning, or platform support require an RFC issue with evidence, one recommended design, migration, security analysis, and acceptance tests. Accepted decisions are recorded as architecture decision records. See the [contribution contract](https://github.com/taewat07/STATA-MCP-AGENT/blob/main/CONTRIBUTING.md).
 
 ## Upstream synchronization
 

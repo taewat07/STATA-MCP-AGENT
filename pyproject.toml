@@ -49,9 +49,9 @@ stata-mcp = "stata_mcp.cli:main"
 stata-mcp-central = "stata_mcp.central_launcher:main"
 
 [project.urls]
-Documentation = "https://github.com/t-hansrivijit/stata-mcp-repro#readme"
-Issues = "https://github.com/t-hansrivijit/stata-mcp-repro/issues"
-Source = "https://github.com/t-hansrivijit/stata-mcp-repro"
+Documentation = "https://github.com/taewat07/STATA-MCP-AGENT#readme"
+Issues = "https://github.com/taewat07/STATA-MCP-AGENT/issues"
+Source = "https://github.com/taewat07/STATA-MCP-AGENT"
 
 [build-system]
 requires = ["uv-build>=0.9,<1"]

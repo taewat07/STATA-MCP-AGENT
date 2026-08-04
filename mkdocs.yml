@@ -1,6 +1,6 @@
 site_name: STATA-MCP Repro
 site_description: Project-local reproducible Stata execution for humans and AI agents
-repo_url: https://github.com/t-hansrivijit/stata-mcp-repro
+repo_url: https://github.com/taewat07/STATA-MCP-AGENT
 theme:
   name: material
   features:
