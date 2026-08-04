@@ -72,6 +72,17 @@ def _deprecated(replacement: str) -> dict[str, object]:
     }
 
 
+def _legacy_relative_path(raw_path: str, allowed_root: Path) -> str:
+    """Convert server-returned absolute paths into capability-safe relative paths."""
+    candidate = Path(raw_path)
+    if not candidate.is_absolute():
+        return raw_path
+    try:
+        return str(candidate.resolve(strict=False).relative_to(allowed_root.resolve(strict=True)))
+    except (OSError, ValueError):
+        return raw_path
+
+
 def _invoke(
     function: Callable[[], ToolEnvelope], *, invalid_code: str = "INVALID_ARGUMENT"
 ) -> ToolEnvelope:
@@ -299,7 +310,7 @@ def create_server(
             _, artifact_root, _ = _context(runtime, project_path)
             try:
                 source = authorize_path(
-                    dofile_path,
+                    _legacy_relative_path(dofile_path, root),
                     capability=PathCapability.PROJECT_READ,
                     project_root=root,
                     artifact_root=artifact_root,
@@ -347,7 +358,17 @@ def create_server(
         head: int = 0,
         project_path: str | None = None,
     ) -> ToolEnvelope:
-        return _invoke(lambda: data_inspect_impl(runtime, data_path, vars_list, head, project_path))
+        def operation() -> ToolEnvelope:
+            root, _, _ = _context(runtime, project_path)
+            return data_inspect_impl(
+                runtime,
+                _legacy_relative_path(data_path, root),
+                vars_list,
+                head,
+                project_path,
+            )
+
+        return _invoke(operation)
 
     @server.tool(
         name="help",
@@ -358,7 +379,16 @@ def create_server(
         return _invoke(lambda: stata_help_impl(runtime, command, project_path))
 
     def legacy_read(file_path: str, max_bytes: int, project_path: str | None) -> ToolEnvelope:
-        return _invoke(lambda: read_project_artifact(runtime, file_path, max_bytes, project_path))
+        def operation() -> ToolEnvelope:
+            _, artifact_root, _ = _context(runtime, project_path)
+            return read_project_artifact(
+                runtime,
+                _legacy_relative_path(file_path, artifact_root),
+                max_bytes,
+                project_path,
+            )
+
+        return _invoke(operation)
 
     @server.tool(
         name="read_log",
@@ -419,7 +449,7 @@ def create_server(
             root, artifact_root, _ = _context(runtime, project_path)
             try:
                 original = authorize_path(
-                    original_dofile_path,
+                    _legacy_relative_path(original_dofile_path, artifact_root),
                     capability=PathCapability.ARTIFACT_READ,
                     project_root=root,
                     artifact_root=artifact_root,

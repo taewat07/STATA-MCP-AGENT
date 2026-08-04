@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -186,7 +187,10 @@ def test_codex_toml_install_preserves_unrelated_configuration(tmp_path: Path) ->
     assert 'model = "gpt-5"' in installed
     assert "[mcp_servers.existing-server]" in installed
     assert "[mcp_servers.stata-mcp]" in installed
-    assert 'STATA_CLI = "/Applications/Stata/StataMP"' in installed
+    parsed = tomllib.loads(installed)
+    assert parsed["mcp_servers"]["stata-mcp"]["env"]["STATA_CLI"] == str(
+        Path("/Applications/Stata/StataMP")
+    )
     assert config.read_text(encoding="utf-8") == installed
 
 

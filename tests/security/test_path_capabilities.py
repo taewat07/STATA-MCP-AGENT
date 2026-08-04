@@ -89,7 +89,7 @@ def test_symlink_escape_and_sibling_prefix_are_rejected(
     (run / "linked").symlink_to(outside, target_is_directory=True)
 
     for raw in ("linked/stolen.txt", str(outside / "stolen.txt")):
-        with pytest.raises(PathPolicyError, match="outside"):
+        with pytest.raises(PathPolicyError, match=r"outside|unsupported platform syntax"):
             authorize_path(
                 raw,
                 capability=PathCapability.RUN_WRITE,

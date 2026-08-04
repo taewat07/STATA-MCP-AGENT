@@ -7,7 +7,11 @@ import tempfile
 from pathlib import Path
 from urllib.parse import quote
 
+from filelock import FileLock
+
 from .model import RunRecord
+
+INDEX_LOCK_TIMEOUT_SECONDS = 10
 
 
 def _relative_run_directory(record: RunRecord) -> Path:
@@ -67,17 +71,24 @@ def write_runs_index(artifact_root: Path, records: list[RunRecord]) -> Path:
     """Atomically replace the generated project run index."""
     canonical_root = artifact_root.resolve(strict=True)
     target = canonical_root / "RUNS.md"
-    descriptor, temporary_name = tempfile.mkstemp(
-        dir=canonical_root,
-        prefix=".RUNS.md.tmp-",
+    control_directory = canonical_root / ".stata-mcp"
+    control_directory.mkdir(mode=0o700, exist_ok=True)
+    lock = FileLock(
+        control_directory / "runs-index.lock",
+        timeout=INDEX_LOCK_TIMEOUT_SECONDS,
     )
-    temporary = Path(temporary_name)
-    try:
-        with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as handle:
-            handle.write(render_runs_index(records))
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, target)
-    finally:
-        temporary.unlink(missing_ok=True)
+    with lock:
+        descriptor, temporary_name = tempfile.mkstemp(
+            dir=canonical_root,
+            prefix=".RUNS.md.tmp-",
+        )
+        temporary = Path(temporary_name)
+        try:
+            with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as handle:
+                handle.write(render_runs_index(records))
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary, target)
+        finally:
+            temporary.unlink(missing_ok=True)
     return target

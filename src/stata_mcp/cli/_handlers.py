@@ -17,15 +17,19 @@ def print_cli_result(result: object) -> None:
 
     if isinstance(result, dict):
         if "log_content" in result and isinstance(result["log_content"], dict):
-            preferred_content = result["log_content"].get("text") or result["log_content"].get("smcl")
+            preferred_content = result["log_content"].get("text") or result["log_content"].get(
+                "smcl"
+            )
             if preferred_content:
                 print(preferred_content)
                 return
-        print(json.dumps(result, ensure_ascii=False, indent=2))
+        encoding = (sys.stdout.encoding or "").lower()
+        print(json.dumps(result, ensure_ascii="utf" not in encoding, indent=2))
         return
 
     if isinstance(result, (list, tuple)):
-        print(json.dumps(result, ensure_ascii=False, indent=2))
+        encoding = (sys.stdout.encoding or "").lower()
+        print(json.dumps(result, ensure_ascii="utf" not in encoding, indent=2))
         return
 
     print(result)
@@ -37,8 +41,7 @@ def handle_usable() -> int:
 
     warnings.simplefilter("default", DeprecationWarning)
     warnings.warn(
-        "'--usable' is deprecated and will be removed in v1.16.0. "
-        "Use 'stata-mcp doctor' instead.",
+        "'--usable' is deprecated and will be removed in v1.16.0. Use 'stata-mcp doctor' instead.",
         DeprecationWarning,
         stacklevel=2,
     )
@@ -240,9 +243,7 @@ def handle_migrate_central(args: Namespace) -> int:
 def _confirm_ado_install(args: Namespace) -> bool:
     """Prompt for confirmation before a CLI ado package installation."""
     source_details = (
-        f", source URL={args.package_source_from!r}"
-        if args.package_source_from is not None
-        else ""
+        f", source URL={args.package_source_from!r}" if args.package_source_from is not None else ""
     )
     prompt = (
         "Install third-party Stata package "
